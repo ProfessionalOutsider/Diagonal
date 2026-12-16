@@ -5,8 +5,6 @@ coverage/
 .DS_Store
 *.log
 .env*
-!.env.example
-public/assets/aistudio/
 __pycache__/
 *.pyc
 blueobd/dist/
