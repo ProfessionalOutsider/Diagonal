@@ -11,6 +11,9 @@ on:
       - "blueobd/**"
       - ".github/workflows/ci.yml"
 
+permissions:
+  contents: read
+
 jobs:
   test-and-lint:
     runs-on: ubuntu-latest

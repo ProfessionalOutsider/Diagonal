@@ -3500,6 +3500,10 @@ class BlueOBDWindow(Adw.ApplicationWindow):
     def on_clear_dtcs_clicked(self, _btn):
         if not self.obd or self._plugin_running:
             return
+        if self.read_only_mode:
+            self._toast(_t("Im Modus 'Nur lesend' sind Schreib-/Stellgliedbefehle gesperrt."))
+            self.logger.log("WARN", _t("Fehlercodes löschen ist im Nur-Lesend-Modus gesperrt."))
+            return
         dialog = Adw.AlertDialog(
             heading=_t("Fehlercodes löschen?"),
             body=_t("Dadurch werden alle gespeicherten OBD-II-Fehlercodes (Mode 04), Freeze-Frame-Daten und Readiness-Monitore zurückgesetzt."),
