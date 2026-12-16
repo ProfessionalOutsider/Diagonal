@@ -8,9 +8,10 @@ ZenOBD spricht klassische **ELM327 / STN / vLinker / OBDLink**-Adapter über **B
 
 ## Überblick (v1.0.0)
 
+- **Zweisprachig (Deutsch & Englisch):** Automatische Spracherkennung über die Linux-Systemsprache (`LC_ALL`/`LANG`), umschaltbar in den Einstellungen (*wird beim nächsten Start aktiv*).
 - **Universelles OBD-II-Dashboard:** Live-PIDs, Bereitschaftstests (Readiness), Fehlerspeicher lesen/löschen und Freeze-Frame-Daten.
 - **CSV-Messfahrten & PDF-Berichte:** Live-Aufzeichnung, ruhiges Fadenkreuz-Overlay mit Daueranzeige und Ein/Aus-Schalter, Zeitachsen-Umschalter (`s` / `min`) und A4-PDF-Export.
-- **Erweiterbar durch externe Plugins:** ZenOBD `v1.0.0` wird bewusst **ohne eigene Fahrzeug-Plugins** ausgeliefert. Fahrzeugspezifische Steuergeräte-Definitionen lassen sich separat als JSON oder ZIP importieren und vorab prüfen.
+- **Erweiterbar durch externe Plugins:** ZenOBD `v1.0.0` wird bewusst **ohne eigene Fahrzeug-Plugins** ausgeliefert. Fahrzeugspezifische Steuergeräte-Definitionen lassen sich separat als JSON oder ZIP importieren und mit `tools/zenobd_lint.py` vorab prüfen.
 - **Datenschutz eingebaut:** Lokales Sitzungsarchiv mit wählbarer Aufbewahrung und automatische FIN-/MAC-Schwärzung beim Log-Export.
 
 !!! warning "Hinweis zur Nutzung"
