@@ -1,5 +1,11 @@
 # ZenOBD – Offline Vehicle Diagnostics for Linux
 
+> **Status: Still in Work (Work in Progress / Early Preview)**  
+> This repository is actively being prepared for its first public release. GitHub Actions (automated CI tests) and the live GitHub Pages documentation will go active once the repository is switched to **Public**.
+
+> **Transparency Note – Built with AI Assistance**  
+> Large parts of ZenOBD's codebase, GTK4 UI implementation, test suite, and documentation were developed **with AI assistance**, guided by human vehicle diagnostics experience, architecture decisions, and manual hardware checks. Always start in the default **Read-Only** mode and review safety-relevant logic before connecting to a live vehicle.
+
 **ZenOBD v1.0.0** is an open-source GTK4 / Libadwaita OBD-II, CAN, UDS, and KWP2000 diagnostic suite for Linux (`GPL-3.0-or-later`).
 Works 100% offline with ELM327 / STN / vLinker / OBDLink adapters over Bluetooth RFCOMM, USB-Serial, and WiFi TCP.
 
@@ -23,10 +29,10 @@ Works 100% offline with ELM327 / STN / vLinker / OBDLink adapters over Bluetooth
 ```text
 zenobd/                  # Complete ZenOBD v1.0.0 application source, Flatpak manifest & tests
 ├── src/                 # GTK4 / Libadwaita UI, OBD-II/UDS/GMLAN protocol, transport & i18n
-├── tests/               # 46 automated unit, security, privacy & i18n completeness tests
+├── tests/               # 47 automated unit, security, privacy, Flatpak & i18n tests
 ├── tools/zenobd_lint.py # Offline plugin schema & replay-fixture verifier
 ├── docs/                # MkDocs documentation (German)
-└── build.sh             # Builds & exports ./dist/zenobd.flatpak
+└── build.sh             # Builds, installs & exports ./dist/zenobd.flatpak
 ```
 
 ---
@@ -51,7 +57,7 @@ python3 tools/zenobd_lint.py --replay tests/fixtures
 
 ## Documentation Setup (GitHub Pages)
 
-The root workflow [`.github/workflows/docs.yml`](.github/workflows/docs.yml) builds [`zenobd/mkdocs.yml`](zenobd/mkdocs.yml) automatically on push to `main`:
+Once the repository is public, [`.github/workflows/docs.yml`](.github/workflows/docs.yml) builds [`zenobd/mkdocs.yml`](zenobd/mkdocs.yml) automatically on push to `main`:
 
 1. Open **Settings → Pages** in your GitHub repository.
 2. Set **Source** to **GitHub Actions**.

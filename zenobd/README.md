@@ -1,5 +1,10 @@
 # ZenOBD – Offline Vehicle Diagnostics for Linux
 
+> **Status: Still in Work (Work in Progress / Early Preview)**  
+> Actively prepared for public release. GitHub Actions CI & GitHub Pages documentation activate once the repository is switched to **Public**.
+
+> **Built with AI Assistance:** Large parts of ZenOBD's codebase, GTK4 UI, automated tests, and documentation were created **with AI assistance** under human direction and vehicle-testing oversight. Always test carefully in **Read-Only** mode first.
+
 **ZenOBD v1.0.0** is an open-source GTK4 / Libadwaita OBD-II, CAN, UDS, and KWP2000 diagnostic suite for Linux (`GPL-3.0-or-later`). Works 100% offline with ELM327 / STN / vLinker / OBDLink adapters over Bluetooth RFCOMM, USB-Serial, and WiFi TCP. Includes full **German & English** UI support (`src/i18n/en.json`) with automatic Linux locale detection and in-app language switching (applied on next launch).
 
 **Documentation & Project Page:** <https://professionaloutsider.github.io/ZenOBD/> (source in `docs/` + `mkdocs.yml`).

@@ -11,5 +11,8 @@ __pycache__/
 *.pyc
 zenobd/dist/
 zenobd/.flatpak-builder/
+zenobd/.flatpak-build-dir/
+zenobd/.flatpak-repo/
+zenobd/build-dir/
 zenobd/site/
 

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.zenobd.ZenOBD</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>ZenOBD</name>
+  <summary>Offline OBD-II, CAN, UDS, and KWP2000 vehicle diagnostics for Linux</summary>
+  <summary xml:lang="de">Freie Offline-Fahrzeugdiagnose für Linux (OBD-II, CAN, UDS, KWP2000)</summary>
+  <description>
+    <p>
+      ZenOBD is a GTK4 / Libadwaita diagnostic suite for ELM327, STN, vLinker, and OBDLink adapters
+      over Bluetooth RFCOMM, USB-Serial, and WiFi TCP. Designed with fail-closed safety defaults and
+      offline privacy.
+    </p>
+    <p xml:lang="de">
+      ZenOBD ist ein GTK4-/Libadwaita-Diagnosewerkzeug für ELM327-, STN-, vLinker- und OBDLink-Adapter
+      über Bluetooth RFCOMM, USB-Seriell und WiFi TCP – konsequent offline und mit sicherem Nur-lesend-Standard.
+    </p>
+  </description>
+  <launchable type="desktop-id">org.zenobd.ZenOBD.desktop</launchable>
+  <url type="homepage">https://github.com/ProfessionalOutsider/ZenOBD</url>
+  <url type="documentation">https://professionaloutsider.github.io/ZenOBD/</url>
+  <url type="bugtracker">https://github.com/ProfessionalOutsider/ZenOBD/issues</url>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="1.0.0" date="2026-12-16">
+      <description>
+        <p>First plugin-free, hardened release with bilingual German/English UI, CSV crosshair toggle, and MkDocs documentation.</p>
+      </description>
+    </release>
+  </releases>
+</component>

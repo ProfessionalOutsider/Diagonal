@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=ZenOBD
+GenericName=OBD-II Diagnostics
+GenericName[de]=OBD-II Fahrzeugdiagnose
+Comment=Offline vehicle diagnostics for Linux (OBD-II, CAN, UDS, KWP2000)
+Comment[de]=Freie Offline-Fahrzeugdiagnose für Linux (OBD-II, CAN, UDS, KWP2000)
+Exec=zenobd
+Icon=org.zenobd.ZenOBD
+Terminal=false
+Categories=Utility;System;Electronics;
+Keywords=OBD;OBD2;CAN;UDS;KWP;Diagnostics;Car;Vehicle;
+StartupNotify=true
+X-Flatpak=org.zenobd.ZenOBD

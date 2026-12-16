@@ -20,7 +20,7 @@ const GITHUB_STEPS: CommandStep[] = [
     number: '2',
     title: 'Fertigen zenobd/-Stand übernehmen & testen',
     description:
-      'Kopiert den kompletten v1.0.0-Stand (DE/EN, gehärtet, MkDocs, 46 Tests) in dein ZenOBD-Repo — ohne manuellen Patcher-Download.',
+      'Kopiert den kompletten v1.0.0-Stand (DE/EN, gehärtet, MkDocs, 47 Tests) in dein ZenOBD-Repo — ohne manuellen Patcher-Download.',
     command:
       'rsync -a --delete --exclude=.git /tmp/zenobd-stage/zenobd/ ~/Downloads/zenobd/ && cd ~/Downloads/zenobd && python3 -m unittest discover -s tests -v',
   },
@@ -55,7 +55,7 @@ const STEPS: CommandStep[] = [
   {
     number: '4',
     title: 'Tests & Plugin-Linter ausführen',
-    description: 'Prüft alle 46 Unit-Tests (inkl. Security-, Release- & DE/EN-Checks) und die Test-Fixtures.',
+    description: 'Prüft alle 47 Unit-Tests (inkl. Security-, Release- & DE/EN-Checks) und die Test-Fixtures.',
     command:
       'cd ~/Downloads/zenobd && python3 -m unittest discover -s tests -v && python3 tools/zenobd_lint.py --replay tests/fixtures',
   },
@@ -141,7 +141,7 @@ export default function App() {
             portables <code className="text-slate-300">build.sh</code> sowie eine
             schlanke MkDocs-Dokumentation (<code className="text-slate-300">docs/</code>,{' '}
             <code className="text-slate-300">mkdocs.yml</code> &amp; GitHub-Pages-Workflow,
-            46 Unit-Tests).
+            47 Unit-Tests).
           </p>
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
