@@ -1,5 +1,7 @@
 import re
 
+from utils.i18n import _t
+
 
 COMMON_DTC_DESCRIPTIONS: dict[str, str] = {
     "P0010": "Nockenwellenverstellung Einlass Bank 1 – Fehlfunktion",
@@ -180,7 +182,7 @@ class DTCParser:
             if code:
                 entries.append({
                     "code": code,
-                    "desc": COMMON_DTC_DESCRIPTIONS.get(code, "Hersteller-/Standard-Fehlercode"),
+                    "desc": _t(COMMON_DTC_DESCRIPTIONS.get(code, "Hersteller-/Standard-Fehlercode")),
                     "status": status_label,
                 })
         return entries
@@ -207,7 +209,7 @@ class DTCParser:
                     continue
                 entries = DTCParser._decode_pairs(payload[2:], status_label)
                 if entries:
-                    ecu_name = DTCParser.ECU_NAMES.get(ecu_id, f"Steuergerät ({ecu_id})")
+                    ecu_name = _t(DTCParser.ECU_NAMES.get(ecu_id, f"Steuergerät ({ecu_id})"))
                     results.setdefault(ecu_name, []).extend(entries)
             return results
 
@@ -221,10 +223,10 @@ class DTCParser:
                 continue
 
             if len(byte_list) >= 4 and byte_list[3] == sid_up:
-                ecu_name = f"Steuergerät (0x{byte_list[2]})"
+                ecu_name = _t("Steuergerät ({0})", f"0x{byte_list[2]}")
                 dtc_bytes = byte_list[4:]
             elif byte_list[0] == sid_up:
-                ecu_name = "Motorsteuergerät"
+                ecu_name = _t("Motorsteuergerät")
                 dtc_bytes = byte_list[1:]
             else:
                 continue
@@ -240,22 +242,22 @@ def read_all_dtcs(transport, is_demo: bool = False) -> dict[str, list[dict]]:
     if is_demo:
         return {
             "Motorsteuergerät (ECM)": [
-                {"code": "P0301", "desc": COMMON_DTC_DESCRIPTIONS["P0301"], "status": "Aktiv (Mode 03)"},
-                {"code": "P0171", "desc": COMMON_DTC_DESCRIPTIONS["P0171"], "status": "Sporadisch (Mode 07)"},
+                {"code": "P0301", "desc": _t(COMMON_DTC_DESCRIPTIONS["P0301"]), "status": _t("Aktiv (Mode 03)")},
+                {"code": "P0171", "desc": _t(COMMON_DTC_DESCRIPTIONS["P0171"]), "status": _t("Sporadisch (Mode 07)")},
             ],
             "Getriebesteuergerät (TCM)": [
-                {"code": "P0700", "desc": COMMON_DTC_DESCRIPTIONS["P0700"], "status": "Aktiv (Mode 03)"},
+                {"code": "P0700", "desc": _t(COMMON_DTC_DESCRIPTIONS["P0700"]), "status": _t("Aktiv (Mode 03)")},
             ],
             "ABS/ESP-Steuergerät": [
-                {"code": "C0035", "desc": COMMON_DTC_DESCRIPTIONS["C0035"], "status": "Aktiv (Mode 03)"},
+                {"code": "C0035", "desc": _t(COMMON_DTC_DESCRIPTIONS["C0035"]), "status": _t("Aktiv (Mode 03)")},
             ],
         }
 
     merged: dict[str, list[dict]] = {}
     modes = [
-        ("03", "43", "Aktiv (Mode 03)"),
-        ("07", "47", "Sporadisch (Mode 07)"),
-        ("0A", "4A", "Permanent (Mode 0A)"),
+        ("03", "43", _t("Aktiv (Mode 03)")),
+        ("07", "47", _t("Sporadisch (Mode 07)")),
+        ("0A", "4A", _t("Permanent (Mode 0A)")),
     ]
 
     with transport.lock:
@@ -279,14 +281,14 @@ def read_all_dtcs(transport, is_demo: bool = False) -> dict[str, list[dict]]:
 def read_freeze_frame(transport, is_demo: bool = False) -> dict[str, str]:
     if is_demo:
         return {
-            "Auslösender Fehlercode": "P0301",
-            "Motordrehzahl": "2140 RPM",
-            "Kühlmitteltemperatur": "88 °C",
-            "Fahrzeuggeschwindigkeit": "64 km/h",
-            "Berechnete Motorlast": "48 %",
-            "Saugrohrdruck (MAP)": "72 kPa",
-            "Kurzzeit-Gemisch B1": "+4.7 %",
-            "Langzeit-Gemisch B1": "+11.2 %",
+            _t("Auslösender Fehlercode"): "P0301",
+            _t("Motordrehzahl"): "2140 RPM",
+            _t("Kühlmitteltemperatur"): "88 °C",
+            _t("Fahrzeuggeschwindigkeit"): "64 km/h",
+            _t("Berechnete Motorlast"): "48 %",
+            _t("Saugrohrdruck (MAP)"): "72 kPa",
+            _t("Kurzzeit-Gemisch B1"): "+4.7 %",
+            _t("Langzeit-Gemisch B1"): "+11.2 %",
         }
 
     def _get_ff(pid_hex: str) -> str | None:
@@ -310,22 +312,22 @@ def read_freeze_frame(transport, is_demo: bool = False) -> dict[str, str]:
     if dtc_hex and len(dtc_hex) >= 4 and dtc_hex[:4] != "0000":
         code = DTCParser.decode_dtc(dtc_hex[:4])
         if code:
-            ff["Auslösender Fehlercode"] = code
+            ff[_t("Auslösender Fehlercode")] = code
 
     if (h := _get_ff("0C")) and len(h) >= 4:
-        ff["Motordrehzahl"] = f"{int(((int(h[:2], 16) * 256) + int(h[2:4], 16)) / 4.0)} RPM"
+        ff[_t("Motordrehzahl")] = f"{int(((int(h[:2], 16) * 256) + int(h[2:4], 16)) / 4.0)} RPM"
     if (h := _get_ff("05")) and len(h) >= 2:
-        ff["Kühlmitteltemperatur"] = f"{int(h[:2], 16) - 40} °C"
+        ff[_t("Kühlmitteltemperatur")] = f"{int(h[:2], 16) - 40} °C"
     if (h := _get_ff("0D")) and len(h) >= 2:
-        ff["Fahrzeuggeschwindigkeit"] = f"{int(h[:2], 16)} km/h"
+        ff[_t("Fahrzeuggeschwindigkeit")] = f"{int(h[:2], 16)} km/h"
     if (h := _get_ff("04")) and len(h) >= 2:
-        ff["Berechnete Motorlast"] = f"{int(int(h[:2], 16) * 100.0 / 255.0)} %"
+        ff[_t("Berechnete Motorlast")] = f"{int(int(h[:2], 16) * 100.0 / 255.0)} %"
     if (h := _get_ff("0B")) and len(h) >= 2:
-        ff["Saugrohrdruck (MAP)"] = f"{int(h[:2], 16)} kPa"
+        ff[_t("Saugrohrdruck (MAP)")] = f"{int(h[:2], 16)} kPa"
     if (h := _get_ff("06")) and len(h) >= 2:
-        ff["Kurzzeit-Gemisch B1"] = f"{(int(h[:2], 16) - 128) * 100.0 / 128.0:+.1f} %"
+        ff[_t("Kurzzeit-Gemisch B1")] = f"{(int(h[:2], 16) - 128) * 100.0 / 128.0:+.1f} %"
     if (h := _get_ff("07")) and len(h) >= 2:
-        ff["Langzeit-Gemisch B1"] = f"{(int(h[:2], 16) - 128) * 100.0 / 128.0:+.1f} %"
+        ff[_t("Langzeit-Gemisch B1")] = f"{(int(h[:2], 16) - 128) * 100.0 / 128.0:+.1f} %"
     return ff
 
 
