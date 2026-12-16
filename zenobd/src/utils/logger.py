@@ -5,6 +5,7 @@ import threading
 import time
 from collections import deque
 
+from utils.i18n import _t
 from utils.vin import is_valid_vin_format, normalize_vin
 
 
@@ -375,7 +376,7 @@ class LoggingTransport:
         return getattr(self._inner, name)
 
     def connect(self, target):
-        self._logger.log("INFO", f"Verbinde Transport mit {target}...")
+        self._logger.log("INFO", _t("Verbinde Transport mit {0}...", target))
         t0 = time.monotonic()
         with self.lock:
             self._rtt_samples.clear()
@@ -383,11 +384,11 @@ class LoggingTransport:
             res = self._inner.connect(target)
             self.last_io_ts = time.monotonic()
         dt = max(0, int((time.monotonic() - t0) * 1000))
-        self._logger.log("INFO", f"Transport geöffnet ({dt} ms)")
+        self._logger.log("INFO", _t("Transport geöffnet ({0} ms)", dt))
         return res
 
     def close(self):
-        self._logger.log("INFO", "Schließe Transport-Verbindung.")
+        self._logger.log("INFO", _t("Schließe Transport-Verbindung."))
         self._rtt_samples.clear()
         self.last_rtt_ms = None
         if hasattr(self._inner, "close"):
@@ -406,9 +407,9 @@ class LoggingTransport:
                 dt = max(0, int((now_mono - t0) * 1000))
                 self.last_rtt_ms = dt
                 self._rtt_samples.append(dt)
-            resp_fmt = " | ".join(line.strip() for line in str(resp).splitlines() if line.strip()) or "<leer>"
+            resp_fmt = " | ".join(line.strip() for line in str(resp).splitlines() if line.strip()) or _t("<leer>")
             self._logger.log("RX", f"{resp_fmt} ({dt} ms)", is_polling=is_poll)
             return resp
         except Exception as e:
-            self._logger.log("ERR", f"Fehler bei '{cmd_clean}': {e}", is_polling=is_poll)
+            self._logger.log("ERR", _t("Fehler bei '{0}': {1}", cmd_clean, e), is_polling=is_poll)
             raise

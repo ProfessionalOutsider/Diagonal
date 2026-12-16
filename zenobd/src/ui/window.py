@@ -270,7 +270,7 @@ class ZenOBDWindow(Adw.ApplicationWindow):
         self._build_shell()
 
         self.logger.add_listener(lambda entry: GLib.idle_add(self._append_log_entry, entry))
-        self.logger.log("INFO", "ZenOBD bereit (Sicherheitsmodus: Nur lesend).")
+        self.logger.log("INFO", _t("ZenOBD bereit (Sicherheitsmodus: Nur lesend)."))
         self.view_stack.set_visible_child_name("connection")
         self._refresh_plugins_catalog()
         self._refresh_recent_customers_dropdown()
@@ -556,10 +556,10 @@ class ZenOBDWindow(Adw.ApplicationWindow):
         self._sync_safety_mode_ui()
         if not silent:
             if self.read_only_mode:
-                self.logger.log("INFO", "Sicherheitsmodus wieder auf 'Nur lesend' gesetzt.")
+                self.logger.log("INFO", _t("Sicherheitsmodus wieder auf 'Nur lesend' gesetzt."))
                 self._toast(_t("Sicherheitsmodus: Nur lesend aktiv"))
             else:
-                self.logger.log("WARN", "Erweiterte Funktionen manuell freigegeben (gilt bis zum nächsten Verbinden/Fahrzeugwechsel).")
+                self.logger.log("WARN", _t("Erweiterte Funktionen manuell freigegeben (gilt bis zum nächsten Verbinden/Fahrzeugwechsel)."))
                 self._toast(_t("Erweiterte Funktionen aktiv (mit Schutzprüfung)"))
 
     def _on_safety_mode_clicked(self, _btn):
@@ -750,7 +750,7 @@ class ZenOBDWindow(Adw.ApplicationWindow):
         if ret != "off":
             res = self.session_store.cleanup_completed_sessions(ret)
             if res["deleted_records"] > 0:
-                self.logger.log("INFO", f"Aufbewahrung ({ret}): {res['deleted_records']} abgelaufene Sitzung(en) bereinigt.")
+                self.logger.log("INFO", _t("Aufbewahrung ({0}): {1} abgelaufene Sitzung(en) bereinigt.", ret, res["deleted_records"]))
 
         recovered = self.session_store.find_recoverable_session()
         if recovered:
@@ -778,7 +778,7 @@ class ZenOBDWindow(Adw.ApplicationWindow):
             self.ecu_page.set_vehicle_and_dtc_data(self.last_vehicle_info, self.last_dtc_grouped)
         self._update_session_ui()
         self._toast(_t("Unterbrochene Sitzung wiederhergestellt"))
-        self.logger.log("INFO", f"Unterbrochene Sitzung wiederhergestellt: {sess.get('session_id')}")
+        self.logger.log("INFO", _t("Unterbrochene Sitzung wiederhergestellt: {0}", sess.get("session_id")))
 
     def _discard_recovered_session(self):
         self.session_store.clear_active_session()
@@ -793,7 +793,7 @@ class ZenOBDWindow(Adw.ApplicationWindow):
                 transport_kind="demo" if self.is_demo_mode else self.transport_kind,
                 is_demo=self.is_demo_mode,
             )
-            self.logger.log("INFO", f"Diagnose-Sitzung gestartet ({self.active_session['session_id']}).")
+            self.logger.log("INFO", _t("Diagnose-Sitzung gestartet ({0}).", self.active_session["session_id"]))
         else:
             self.active_session["status"] = "active"
             if adapter_name:
@@ -818,7 +818,7 @@ class ZenOBDWindow(Adw.ApplicationWindow):
         self._sync_ui_into_active_session()
         ok, err = self.session_store.save_active_session(self.active_session)
         if not ok:
-            self.logger.log("WARN", f"Sitzungs-Autosave fehlgeschlagen: {err}")
+            self.logger.log("WARN", _t("Sitzungs-Autosave fehlgeschlagen: {0}", err))
 
     def _periodic_session_autosave_tick(self):
         if self.active_session:
@@ -948,7 +948,7 @@ class ZenOBDWindow(Adw.ApplicationWindow):
             save_cust = not bool(self.app_settings.get("dont_save_customers", False))
             ok_fin, err_fin = self.session_store.finalize_session(sess, save_customer=save_cust)
             if not ok_fin:
-                self.logger.log("WARN", f"Sitzungsabschluss: {err_fin}")
+                self.logger.log("WARN", _t("Sitzungsabschluss: {0}", err_fin))
 
         if action_name in ("save", "print"):
             self._save_current_job(show_toast=False, status_override="abgeschlossen")
@@ -1671,7 +1671,7 @@ class ZenOBDWindow(Adw.ApplicationWindow):
         def _on_delete(plugin, dlg):
             ok, msg = delete_user_plugin(plugin, self.user_plugins_dir)
             self._toast(msg)
-            self.logger.log("INFO" if ok else "WARN", f"Plugin löschen: {msg}")
+            self.logger.log("INFO" if ok else "WARN", _t("Plugin löschen: {0}", msg))
             self._refresh_plugins_catalog()
             dlg.populate(self.loaded_plugins)
 
@@ -1708,7 +1708,7 @@ class ZenOBDWindow(Adw.ApplicationWindow):
             ok, plugins, skipped, msg = inspect_plugin_folder(path)
             if not ok or not plugins:
                 self._toast(msg)
-                self.logger.log("WARN", f"Ordner-Import: {msg}")
+                self.logger.log("WARN", _t("Ordner-Import: {0}", msg))
                 return
 
             def _do_install(selected_plugins=None):
@@ -1717,7 +1717,7 @@ class ZenOBDWindow(Adw.ApplicationWindow):
                     self.user_plugins_dir,
                 )
                 self._toast(s_msg)
-                self.logger.log("INFO" if s_ok else "WARN", f"Ordner-Import: {s_msg}")
+                self.logger.log("INFO" if s_ok else "WARN", _t("Ordner-Import: {0}", s_msg))
                 if s_ok:
                     self._refresh_plugins_catalog()
 
@@ -1736,7 +1736,7 @@ class ZenOBDWindow(Adw.ApplicationWindow):
             ok, plugins, msg = inspect_plugin_file(path)
             if not ok or not plugins:
                 self._toast(msg)
-                self.logger.log("WARN", f"Plugin-Prüfung: {msg}")
+                self.logger.log("WARN", _t("Plugin-Prüfung: {0}", msg))
                 return
 
             def _do_install(selected_plugins=None):
@@ -1745,7 +1745,7 @@ class ZenOBDWindow(Adw.ApplicationWindow):
                     self.user_plugins_dir,
                 )
                 self._toast(s_msg)
-                self.logger.log("INFO" if s_ok else "WARN", f"Plugin-Import: {s_msg}")
+                self.logger.log("INFO" if s_ok else "WARN", _t("Plugin-Import: {0}", s_msg))
                 if s_ok:
                     self._refresh_plugins_catalog()
 
@@ -1821,7 +1821,7 @@ class ZenOBDWindow(Adw.ApplicationWindow):
         self._plugin_stop_event = threading.Event()
         self._set_other_bus_controls(False)
         self.ecu_page.set_probing(True)
-        self.logger.log("INFO", f"Steuergeräte-Abfrage gestartet: {ecu_cfg.get('name', key)}")
+        self.logger.log("INFO", _t("Steuergeräte-Abfrage gestartet: {0}", ecu_cfg.get("name", key)))
 
         def _worker():
             res = None
@@ -1842,7 +1842,7 @@ class ZenOBDWindow(Adw.ApplicationWindow):
                 GLib.idle_add(self._handle_unexpected_disconnect, _t('Verbindung verloren: {0}', exc))
             except Exception as exc:
                 err = str(exc)
-                self.logger.log("ERR", f"Steuergeräte-Abfrage fehlgeschlagen: {exc}")
+                self.logger.log("ERR", _t("Steuergeräte-Abfrage fehlgeschlagen: {0}", exc))
             finally:
                 GLib.idle_add(self._finish_ecu_probe, key, plugin, res, err)
 
@@ -1899,7 +1899,7 @@ class ZenOBDWindow(Adw.ApplicationWindow):
         self._plugin_stop_event = threading.Event()
         self._set_other_bus_controls(False)
         self.ecu_page.set_scanning(True)
-        self.logger.log("INFO", f"Steuergeräte Bus-Scan gestartet ({len(entries)} Kandidaten)…")
+        self.logger.log("INFO", _t("Steuergeräte Bus-Scan gestartet ({0} Kandidaten)…", len(entries)))
 
         def _worker():
             res = None
@@ -1921,7 +1921,7 @@ class ZenOBDWindow(Adw.ApplicationWindow):
                 GLib.idle_add(self._handle_unexpected_disconnect, _t('Verbindung verloren: {0}', exc))
             except Exception as exc:
                 err = str(exc)
-                self.logger.log("ERR", f"Bus-Scan fehlgeschlagen: {exc}")
+                self.logger.log("ERR", _t("Bus-Scan fehlgeschlagen: {0}", exc))
             finally:
                 GLib.idle_add(self._finish_ecu_bus_scan, entries, res, err)
 
@@ -2356,17 +2356,17 @@ class ZenOBDWindow(Adw.ApplicationWindow):
         level, sid, reason = classify_command_hex(cmd)
         if level == "blocked":
             self._toast(_t('Blockiert: {0}', reason))
-            self.logger.log("WARN", f"Rohbefehl blockiert ({sid}): {reason}")
+            self.logger.log("WARN", _t("Rohbefehl blockiert ({0}): {1}", sid, reason))
             return
 
         if (level == "write" or sid in ("2E", "3B")) and not CODING_ENABLED_FOR_FREEZE:
             self._toast(_t("Codierungs-/Schreibbefehle (2E/3B) sind in diesem Release deaktiviert."))
-            self.logger.log("WARN", f"Codierungsbefehl im Feature-Freeze blockiert ({sid}): {cmd}")
+            self.logger.log("WARN", _t("Codierungsbefehl im Feature-Freeze blockiert ({0}): {1}", sid, cmd))
             return
 
         if level in ("write", "interactive") and self.read_only_mode:
             self._toast(_t("Im Modus 'Nur lesend' sind Schreib-/Stellgliedbefehle gesperrt."))
-            self.logger.log("WARN", f"Rohbefehl im Nur-Lesend-Modus blockiert: {cmd}")
+            self.logger.log("WARN", _t("Rohbefehl im Nur-Lesend-Modus blockiert: {0}", cmd))
             return
 
         def _dispatch():
@@ -2677,10 +2677,10 @@ class ZenOBDWindow(Adw.ApplicationWindow):
         try:
             bt = BluetoothRFCOMM()
             devices = bt.scan_devices()
-            self.logger.log("INFO", f"Bluetooth-Scan abgeschlossen: {len(devices)} Gerät(e).")
+            self.logger.log("INFO", _t("Bluetooth-Scan abgeschlossen: {0} Gerät(e).", len(devices)))
             GLib.idle_add(self._populate_bt_devices, devices, None)
         except Exception as e:
-            self.logger.log("ERR", f"Bluetooth-Scan fehlgeschlagen: {e}")
+            self.logger.log("ERR", _t("Bluetooth-Scan fehlgeschlagen: {0}", e))
             GLib.idle_add(self._populate_bt_devices, [], str(e))
 
     def _populate_bt_devices(self, devices, error):
@@ -2801,7 +2801,7 @@ class ZenOBDWindow(Adw.ApplicationWindow):
                     self.adapter_profile = build_adapter_profile(self.bt, dev_name=dev_name, is_demo=False, logger=self.logger)
                     self.bus_router = BusRouter(self.bt, self.adapter_profile, logger=self.logger)
 
-            self.logger.log("INFO", f"Adapter-Check: [{level}] {title} — {detail}")
+            self.logger.log("INFO", _t("Adapter-Check: [{0}] {1} — {2}", level, title, detail))
             if level in ("ok", "limited"):
                 self.obd = OBD2(self.bt)
                 self.uds = UDS(self.bt)
@@ -2812,14 +2812,14 @@ class ZenOBDWindow(Adw.ApplicationWindow):
                 self.bt.close()
                 GLib.idle_add(self._on_connect_failed, level, title, detail)
         except PermissionError as e:
-            self.logger.log("ERR", f"USB-Berechtigungsfehler: {e}")
+            self.logger.log("ERR", _t("USB-Berechtigungsfehler: {0}", e))
             try:
                 self.bt.close()
             except Exception:
                 pass
             GLib.idle_add(self._on_usb_permission_denied, str(e))
         except Exception as e:
-            self.logger.log("ERR", f"Verbindungsfehler: {e}")
+            self.logger.log("ERR", _t("Verbindungsfehler: {0}", e))
             try:
                 self.bt.close()
             except Exception:
@@ -2859,7 +2859,7 @@ class ZenOBDWindow(Adw.ApplicationWindow):
         qual = assess_adapter_quality(self.adapter_profile)
         detail_full = detail
         if qual.get("tier") == "clone":
-            self.logger.log("WARN", f"Adapter-Güte: {qual['label']} — {qual['hint']}")
+            self.logger.log("WARN", _t("Adapter-Güte: {0} — {1}", qual["label"], qual["hint"]))
             detail_full = _t('{0}\nHinweis: {1}', detail, qual['hint'])
         self._show_result(level, f"{title} ({qual.get('label', '')})", detail_full)
 
@@ -3254,7 +3254,7 @@ class ZenOBDWindow(Adw.ApplicationWindow):
         except (TransportDisconnectedError, OSError) as e:
             GLib.idle_add(self._handle_unexpected_disconnect, _t('Verbindung verloren: {0}', e))
         except Exception as e:
-            self.logger.log("ERR", f"Fahrzeugdaten unvollständig: {e}")
+            self.logger.log("ERR", _t("Fahrzeugdaten unvollständig: {0}", e))
         finally:
             self.logger.set_adapter_info(VIN=info["vin"], Bus=info["ecu"])
             GLib.idle_add(self._finish_vehicle_refresh, info)
@@ -3378,7 +3378,7 @@ class ZenOBDWindow(Adw.ApplicationWindow):
                 if self.active_session is not None:
                     self.active_session.setdefault("exports", []).append(txt_path)
             except OSError as exc:
-                self.logger.log("WARN", f"TXT-Autosave fehlgeschlagen (Ordner prüfen): {exc}")
+                self.logger.log("WARN", _t("TXT-Autosave fehlgeschlagen (Ordner prüfen): {0}", exc))
                 self._toast(_t('Autosave fehlgeschlagen: {0}', exc))
 
         if fmt in ("pdf", "both"):
@@ -3406,7 +3406,7 @@ class ZenOBDWindow(Adw.ApplicationWindow):
                 if self.active_session is not None:
                     self.active_session.setdefault("exports", []).append(pdf_path)
             except Exception as exc:
-                self.logger.log("WARN", f"PDF-Autosave fehlgeschlagen: {exc}")
+                self.logger.log("WARN", _t("PDF-Autosave fehlgeschlagen: {0}", exc))
                 self._toast(_t('PDF-Autosave fehlgeschlagen: {0}', exc))
 
         if saved_names:
