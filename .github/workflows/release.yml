@@ -11,48 +11,40 @@ permissions:
 jobs:
   build-flatpak:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: blueobd
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-48
+      options: --privileged
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install flatpak-builder
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y flatpak flatpak-builder
+      - name: Build Flatpak bundle
+        uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: blueobd.flatpak
+          manifest-path: blueobd/org.blueobd.BlueOBD.yml
+          repository-url: https://flathub.org/repo/flathub.flatpakrepo
+          upload-artifact: false
 
-      - name: Add Flathub remote (user)
-        run: flatpak --user remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
-
-      - name: Install GNOME runtime & SDK (user)
-        run: flatpak --user install -y --or-update flathub org.gnome.Platform/x86_64/51 org.gnome.Sdk/x86_64/51
-
-      - name: Build Flatpak (user)
-        run: flatpak-builder --user --force-clean --install-deps-from=flathub --repo=.flatpak-repo .flatpak-build-dir org.blueobd.BlueOBD.yml
-
-      - name: Create bundle
+      - name: Rename bundle
         id: bundle
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          mkdir -p dist
-          flatpak build-bundle --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo \
-            .flatpak-repo "dist/blueobd-${VERSION}.flatpak" org.blueobd.BlueOBD
-          echo "file=blueobd/dist/blueobd-${VERSION}.flatpak" >> "$GITHUB_OUTPUT"
+          mv blueobd.flatpak "blueobd-${VERSION}.flatpak"
+          echo "file=blueobd-${VERSION}.flatpak" >> "$GITHUB_OUTPUT"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
           name: blueobd-flatpak
-          path: blueobd/dist/*.flatpak
+          path: "*.flatpak"
           if-no-files-found: error
 
       - name: Create draft GitHub release
         if: startsWith(github.ref, 'refs/tags/')
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create "$GITHUB_REF_NAME" "${{ steps.bundle.outputs.file }}" \
-            --draft --generate-notes \
-            --title "BlueOBD ${{ steps.bundle.outputs.version }}"
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          generate_release_notes: true
+          name: BlueOBD ${{ steps.bundle.outputs.version }}
+          files: ${{ steps.bundle.outputs.file }}
