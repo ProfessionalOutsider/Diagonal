@@ -4,6 +4,7 @@ import threading
 import time
 
 from protocol.router import BusRouter, classify_command_hex
+from utils.i18n import _t
 from utils.vin import is_valid_vin_format, normalize_vin
 
 
@@ -388,7 +389,7 @@ def execute_actuator_action(
         sim_raw = f"{pos_hex} {cmd[3:]}".strip()
         sim_stop = f"{pos_hex} {stop_cmd[3:]}".strip() if stop_cmd else ""
         if logger:
-            logger.log("INFO", f"Demo-Stellgliedtest: {action_cfg.get('name', cmd)} ({cmd} -> {sim_raw})")
+            logger.log("INFO", _t("Demo-Stellgliedtest: {0} ({1} -> {2})", action_cfg.get("name", cmd), cmd, sim_raw))
         return {
             "ok": True,
             "positive": True,
@@ -462,8 +463,8 @@ def execute_actuator_action(
     if logger:
         logger.log(
             "INFO" if overall_ok else "WARN",
-            f"Stellgliedtest '{action_cfg.get('name', cmd)}' ({cmd}): {interp_msg}"
-            + (f" | Reset ({stop_cmd}): {'OK' if stop_ok else stop_resp}" if stop_cmd else ""),
+            _t("Stellgliedtest '{0}' ({1}): {2}", action_cfg.get("name", cmd), cmd, interp_msg)
+            + (_t(" | Reset ({0}): {1}", stop_cmd, "OK" if stop_ok else stop_resp) if stop_cmd else ""),
         )
 
     suffix = ""

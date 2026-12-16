@@ -8,6 +8,7 @@ import zipfile
 
 from protocol.dummy import DummyTransport
 from protocol.router import BusRouter, analyze_plugin_safety, check_plugin_compatibility, classify_command_hex
+from utils.i18n import _t
 from utils.vin import extract_vin_model_code, extract_vin_year_code, is_valid_vin_format, normalize_vin
 
 CODING_ENABLED_FOR_FREEZE = False
@@ -899,7 +900,7 @@ def _send_verified_read_cmd(transport, cmd: str, logger=None) -> str:
     level, _sid, reason = classify_command_hex(cmd)
     if level != "read_only":
         if logger:
-            logger.log("WARN", f"Unsicherer Plugin-Befehl blockiert ({level}): '{cmd}' — {reason}")
+            logger.log("WARN", _t("Unsicherer Plugin-Befehl blockiert ({0}): '{1}' — {2}", level, cmd, reason))
         raise PermissionError(f"Plugin-Befehl '{cmd}' blockiert ({level}: {reason}).")
     return transport.send_uds(cmd)
 

@@ -1,6 +1,8 @@
 from dataclasses import dataclass, field
 import re
 
+from utils.i18n import _t
+
 BUS_LABELS = {
     "obd2": "OBD-II Standard",
     "hs_can": "HS-CAN (Pin 6/14, 500 kbps)",
@@ -154,7 +156,7 @@ def build_adapter_profile(
         },
     )
     if logger:
-        logger.log("INFO", f"Adapter-Profil: {prof.summary_text()}")
+        logger.log("INFO", _t("Adapter-Profil: {0}", prof.summary_text()))
     return prof
 
 
