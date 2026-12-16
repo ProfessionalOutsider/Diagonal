@@ -905,6 +905,154 @@ def _send_verified_read_cmd(transport, cmd: str, logger=None) -> str:
     return transport.send_uds(cmd)
 
 
+_DEMO_DID_VALUES = {
+    "F1 90": "TEST0000000000001 (Demo)",
+    "F1 87": "55577643",
+    "F1 89": "55580510",
+    "F1 91": "0261208940",
+    "F1 94": "12637490",
+    "F1 97": "ECU-DEMO-01",
+    "F1 8C": "BOSCH-0049182",
+    "90": "TEST0000000000001",
+    "91": "55577643",
+    "97": "ECU-DEMO-01",
+    "99": "2011-04-12",
+    "9A": "AA2F",
+}
+
+
+def _mark_aborted(result: dict) -> dict:
+    result["aborted"] = True
+    result["dtc_note"] = _t("Vom Nutzer gestoppt")
+    return result
+
+
+def _default_read_service(ecu_proto: str) -> str:
+    return "1A" if ecu_proto == "gmlan" else "22"
+
+
+def _run_ecu_probe_demo(ecu_cfg: dict, ecu_proto: str, result: dict, stop_event) -> dict:
+    for item in ecu_cfg.get("read_dids", []):
+        if stop_event and stop_event.is_set():
+            return _mark_aborted(result)
+        did_norm = str(item.get("did", "")).upper().strip()
+        svc = str(item.get("service", _default_read_service(ecu_proto))).upper().strip()
+        level, _sid, reason = classify_command_hex(f"{svc} {did_norm}")
+        if level != "read_only":
+            raise PermissionError(f"Plugin-Befehl '{svc} {did_norm}' blockiert ({level}: {reason}).")
+        result["dids"].append({
+            "did": f"{svc} {did_norm}",
+            "name": item.get("name", did_norm),
+            "value": _DEMO_DID_VALUES.get(did_norm, _t("Demo-Wert OK")),
+            "ok": True,
+        })
+    dtc_cmd = str(ecu_cfg.get("uds_dtc_cmd", "")).strip()
+    gmlan_dtc = str(ecu_cfg.get("gmlan_dtc_cmd", "")).strip()
+    for check_cmd in (dtc_cmd, gmlan_dtc):
+        if check_cmd:
+            level, _sid, reason = classify_command_hex(check_cmd)
+            if level != "read_only":
+                raise PermissionError(f"Plugin-Befehl '{check_cmd}' blockiert ({level}: {reason}).")
+    has_dtc_cfg = bool(dtc_cmd or gmlan_dtc)
+    result["dtcs"] = [{"code": "P0171:00", "status": _t("Pending (Demo)")}] if has_dtc_cfg else []
+    result["dtc_note"] = _t("1 Diagnose-Eintrag (Simulation)") if has_dtc_cfg else _t("Nur Identifikation")
+    return result
+
+
+def _probe_did(transport, item: dict, ecu_proto: str, logger) -> dict:
+    svc_str = str(item.get("service", _default_read_service(ecu_proto))).strip().upper()
+    did_str = str(item.get("did", "")).strip().upper()
+    cmd_probe = f"{svc_str} {did_str}"
+    if any(ch in cmd_probe for ch in ("\r", "\n", "\0", "\t", ";")):
+        raise PermissionError(f"Plugin-Befehl '{cmd_probe}' blockiert (Steuerzeichen).")
+
+    did_clean = re.sub(r"[^0-9A-F]", "", did_str)
+    if not did_clean or len(did_clean) % 2 != 0:
+        return {}
+
+    did_bytes = bytes.fromhex(did_clean)
+    spaced_did = " ".join(did_clean[i : i + 2] for i in range(0, len(did_clean), 2))
+    raw = _send_verified_read_cmd(transport, f"{svc_str} {spaced_did}", logger=logger)
+    req_sid = int(svc_str, 16)
+    ok, payload, msg = decode_iso14229_or_gmlan_payload(raw, req_sid, did_bytes)
+    return {
+        "did": f"{svc_str} {spaced_did}",
+        "name": item.get("name", did_str),
+        "value": _format_did_value(payload, item.get("type", "ascii")) if ok else msg,
+        "ok": ok,
+    }
+
+
+def _probe_read_dids(transport, ecu_cfg: dict, ecu_proto: str, result: dict, stop_event, logger) -> str:
+    """Liest alle DID-Einträge; gibt 'aborted', 'unreachable' oder 'ok' zurück."""
+    no_answer_streak = 0
+    for item in ecu_cfg.get("read_dids", []):
+        if stop_event and stop_event.is_set():
+            return "aborted"
+
+        entry = _probe_did(transport, item, ecu_proto, logger)
+        if not entry:
+            continue
+        if not entry["ok"] and entry["value"] == _t("Keine gültigen Steuergeräte-Daten"):
+            no_answer_streak += 1
+        else:
+            no_answer_streak = 0
+        result["dids"].append(entry)
+
+        if ecu_cfg.get("optional", False) and no_answer_streak >= 2 and not any(d["ok"] for d in result["dids"]):
+            return "unreachable"
+    return "ok"
+
+
+def _dtc_decode_needs_fallback(raw: str, ok: bool, msg: str) -> bool:
+    return "BUFFER FULL" in str(raw).upper() or (not ok and ("0x12" in msg or "0x31" in msg))
+
+
+def _probe_uds_dtc(transport, dtc_cmd: str, result: dict, logger):
+    raw_dtc = _send_verified_read_cmd(transport, dtc_cmd, logger=logger)
+    ok, dtcs, msg = _decode_uds_dtcs(raw_dtc)
+    for fallback_cmd in ("19 02 09", "19 02 08"):
+        if not _dtc_decode_needs_fallback(raw_dtc, ok, msg):
+            break
+        raw_dtc = _send_verified_read_cmd(transport, fallback_cmd, logger=logger)
+        ok, dtcs, msg = _decode_uds_dtcs(raw_dtc)
+    result["dtcs"] = dtcs
+    if ok:
+        cnt = len(dtcs)
+        if msg != "OK":
+            result["dtc_note"] = msg
+        elif cnt == 0:
+            result["dtc_note"] = _t("Keine UDS-Fehlercodes")
+        elif cnt == 1:
+            result["dtc_note"] = _t("1 UDS-Eintrag")
+        else:
+            result["dtc_note"] = _t("{0} UDS-Einträge", cnt)
+    else:
+        result["dtc_note"] = msg
+
+
+def _dtc_decode_needs_fallback(raw: str, ok: bool, msg: str) -> bool:
+    return "BUFFER FULL" in str(raw).upper() or (not ok and ("0x12" in msg or "0x31" in msg))
+
+
+def _probe_gmlan_dtc(transport, gmlan_dtc_cmd: str, result: dict, logger):
+    raw_gm = _send_verified_read_cmd(transport, gmlan_dtc_cmd, logger=logger)
+    g_ok, g_dtcs, g_msg = _decode_gmlan_a9_dtcs(raw_gm)
+    if g_ok:
+        existing_codes = {d["code"] for d in result["dtcs"]}
+        for gd in g_dtcs:
+            if gd["code"] not in existing_codes:
+                result["dtcs"].append(gd)
+                existing_codes.add(gd["code"])
+        cnt = len(result["dtcs"])
+        if cnt == 0 and not result["dtc_note"]:
+            result["dtc_note"] = _t("Keine GMLAN-Fehlercodes")
+        elif cnt > 0:
+            result["dtc_note"] = _t("{0} Diagnose-Eintrag/Einträge", cnt)
+    elif not result["dtc_note"]:
+        result["dtc_note"] = g_msg
+
+
 def run_ecu_probe(
     transport,
     ecu_cfg: dict,
@@ -929,140 +1077,31 @@ def run_ecu_probe(
     }
 
     if is_demo:
-        demo_vals = {
-            "F1 90": "TEST0000000000001 (Demo)",
-            "F1 87": "55577643",
-            "F1 89": "55580510",
-            "F1 91": "0261208940",
-            "F1 94": "12637490",
-            "F1 97": "ECU-DEMO-01",
-            "F1 8C": "BOSCH-0049182",
-            "90": "TEST0000000000001",
-            "91": "55577643",
-            "97": "ECU-DEMO-01",
-            "99": "2011-04-12",
-            "9A": "AA2F",
-        }
-        for item in ecu_cfg.get("read_dids", []):
-            if stop_event and stop_event.is_set():
-                result["aborted"] = True
-                result["dtc_note"] = _t("Vom Nutzer gestoppt")
-                return result
-            did_norm = str(item.get("did", "")).upper().strip()
-            svc = str(item.get("service", "1A" if ecu_proto == "gmlan" else "22")).upper().strip()
-            level, _sid, reason = classify_command_hex(f"{svc} {did_norm}")
-            if level != "read_only":
-                raise PermissionError(f"Plugin-Befehl '{svc} {did_norm}' blockiert ({level}: {reason}).")
-            result["dids"].append({
-                "did": f"{svc} {did_norm}",
-                "name": item.get("name", did_norm),
-                "value": demo_vals.get(did_norm, _t("Demo-Wert OK")),
-                "ok": True,
-            })
-        dtc_cmd = str(ecu_cfg.get("uds_dtc_cmd", "")).strip()
-        gmlan_dtc = str(ecu_cfg.get("gmlan_dtc_cmd", "")).strip()
-        for check_cmd in (dtc_cmd, gmlan_dtc):
-            if check_cmd:
-                level, _sid, reason = classify_command_hex(check_cmd)
-                if level != "read_only":
-                    raise PermissionError(f"Plugin-Befehl '{check_cmd}' blockiert ({level}: {reason}).")
-        has_dtc_cfg = bool(dtc_cmd or gmlan_dtc)
-        result["dtcs"] = [{"code": "P0171:00", "status": _t("Pending (Demo)")}] if has_dtc_cfg else []
-        result["dtc_note"] = _t("1 Diagnose-Eintrag (Simulation)") if has_dtc_cfg else _t("Nur Identifikation")
-        return result
+        return _run_ecu_probe_demo(ecu_cfg, ecu_proto, result, stop_event)
 
     active_router = router or BusRouter(transport)
     changed = {"header": False, "filter": False, "proto": False}
 
     try:
         changed = active_router.configure_ecu_bus(ecu_cfg)
-        no_answer_streak = 0
 
-        for item in ecu_cfg.get("read_dids", []):
-            if stop_event and stop_event.is_set():
-                result["aborted"] = True
-                result["dtc_note"] = _t("Vom Nutzer gestoppt")
-                return result
-
-            svc_str = str(item.get("service", "1A" if ecu_proto == "gmlan" else "22")).strip().upper()
-            did_str = str(item.get("did", "")).strip().upper()
-            cmd_probe = f"{svc_str} {did_str}"
-            if any(ch in cmd_probe for ch in ("\r", "\n", "\0", "\t", ";")):
-                raise PermissionError(f"Plugin-Befehl '{cmd_probe}' blockiert (Steuerzeichen).")
-
-            did_clean = re.sub(r"[^0-9A-F]", "", did_str)
-            if not did_clean or len(did_clean) % 2 != 0:
-                continue
-
-            did_bytes = bytes.fromhex(did_clean)
-            spaced_did = " ".join(did_clean[i : i + 2] for i in range(0, len(did_clean), 2))
-            raw = _send_verified_read_cmd(transport, f"{svc_str} {spaced_did}", logger=logger)
-            req_sid = int(svc_str, 16)
-            ok, payload, msg = decode_iso14229_or_gmlan_payload(raw, req_sid, did_bytes)
-
-            if not ok and msg == _t("Keine gültigen Steuergeräte-Daten"):
-                no_answer_streak += 1
-            else:
-                no_answer_streak = 0
-
-            result["dids"].append({
-                "did": f"{svc_str} {spaced_did}",
-                "name": item.get("name", did_str),
-                "value": _format_did_value(payload, item.get("type", "ascii")) if ok else msg,
-                "ok": ok,
-            })
-
-            if ecu_cfg.get("optional", False) and no_answer_streak >= 2 and not any(d["ok"] for d in result["dids"]):
-                result["unreachable"] = True
-                result["dtc_note"] = _t("Steuergerät nicht verbaut oder über diesen Bus nicht erreichbar")
-                return result
+        did_status = _probe_read_dids(transport, ecu_cfg, ecu_proto, result, stop_event, logger)
+        if did_status == "aborted":
+            return _mark_aborted(result)
+        if did_status == "unreachable":
+            result["unreachable"] = True
+            result["dtc_note"] = _t("Steuergerät nicht verbaut oder über diesen Bus nicht erreichbar")
+            return result
 
         if stop_event and stop_event.is_set():
-            result["aborted"] = True
-            result["dtc_note"] = _t("Vom Nutzer gestoppt")
-            return result
+            return _mark_aborted(result)
 
         dtc_cmd = str(ecu_cfg.get("uds_dtc_cmd", "")).strip()
         gmlan_dtc_cmd = str(ecu_cfg.get("gmlan_dtc_cmd", "")).strip()
         if dtc_cmd:
-            raw_dtc = _send_verified_read_cmd(transport, dtc_cmd, logger=logger)
-            ok, dtcs, msg = _decode_uds_dtcs(raw_dtc)
-            if "BUFFER FULL" in str(raw_dtc).upper() or (not ok and ("0x12" in msg or "0x31" in msg)):
-                raw_dtc = _send_verified_read_cmd(transport, "19 02 09", logger=logger)
-                ok, dtcs, msg = _decode_uds_dtcs(raw_dtc)
-            if "BUFFER FULL" in str(raw_dtc).upper() or (not ok and ("0x12" in msg or "0x31" in msg)):
-                raw_dtc = _send_verified_read_cmd(transport, "19 02 08", logger=logger)
-                ok, dtcs, msg = _decode_uds_dtcs(raw_dtc)
-            result["dtcs"] = dtcs
-            if ok:
-                cnt = len(dtcs)
-                if msg != "OK":
-                    result["dtc_note"] = msg
-                elif cnt == 0:
-                    result["dtc_note"] = _t("Keine UDS-Fehlercodes")
-                elif cnt == 1:
-                    result["dtc_note"] = _t("1 UDS-Eintrag")
-                else:
-                    result["dtc_note"] = _t("{0} UDS-Einträge", cnt)
-            else:
-                result["dtc_note"] = msg
-
+            _probe_uds_dtc(transport, dtc_cmd, result, logger)
         if gmlan_dtc_cmd and (not dtc_cmd or not result.get("dtcs")):
-            raw_gm = _send_verified_read_cmd(transport, gmlan_dtc_cmd, logger=logger)
-            g_ok, g_dtcs, g_msg = _decode_gmlan_a9_dtcs(raw_gm)
-            if g_ok:
-                existing_codes = {d["code"] for d in result["dtcs"]}
-                for gd in g_dtcs:
-                    if gd["code"] not in existing_codes:
-                        result["dtcs"].append(gd)
-                        existing_codes.add(gd["code"])
-                cnt = len(result["dtcs"])
-                if cnt == 0 and not result["dtc_note"]:
-                    result["dtc_note"] = _t("Keine GMLAN-Fehlercodes")
-                elif cnt > 0:
-                    result["dtc_note"] = _t("{0} Diagnose-Eintrag/Einträge", cnt)
-            elif not result["dtc_note"]:
-                result["dtc_note"] = g_msg
+            _probe_gmlan_dtc(transport, gmlan_dtc_cmd, result, logger)
     finally:
         active_router.restore_default_bus(changed, default_sp=default_proto)
 
