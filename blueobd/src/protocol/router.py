@@ -226,130 +226,157 @@ def _inspect_hex_entry(cmd_hex: str, label: str, write_cmds: list[str], interact
         blocked_cmds.append(f"{label}: {reason}")
 
 
+def _invalid_plugin_result() -> dict:
+    return {
+        "effective_level": "write",
+        "color": "red",
+        "badge": "Ungültige Plugin-Struktur",
+        "declared": "invalid",
+        "mismatch": True,
+        "read_count": 0,
+        "chart_count": 0,
+        "action_count": 0,
+        "interactive_cmds": [],
+        "write_cmds": [],
+        "blocked_cmds": ["Plugin ist kein JSON-Objekt"],
+    }
+
+
+def _new_safety_acc() -> dict:
+    return {"read_count": 0, "write_cmds": [], "interactive_cmds": [], "blocked_cmds": []}
+
+
+def _apply_read_level(lvl: str, sid, reason: str, label: str, acc: dict):
+    if lvl == "read_only":
+        acc["read_count"] += 1
+    elif lvl == "interactive":
+        acc["interactive_cmds"].append(f"{label} ({sid}: {reason})")
+    elif lvl == "write":
+        acc["write_cmds"].append(f"{label} ({sid}: {reason})")
+    else:
+        acc["blocked_cmds"].append(f"{label}: {reason}")
+
+
+def _field_list(plugin_data: dict, field: str, acc: dict) -> list:
+    raw = plugin_data.get(field)
+    if raw is not None and not isinstance(raw, list):
+        acc["blocked_cmds"].append(f"Feld '{field}' ist keine Liste")
+        return []
+    return list(raw) if isinstance(raw, list) else []
+
+
+def _inspect_read_dids(ecu: dict, default_svc: str, acc: dict):
+    read_dids = ecu.get("read_dids")
+    if not isinstance(read_dids, list):
+        if read_dids is not None:
+            acc["blocked_cmds"].append("Feld 'read_dids' ist keine Liste")
+        return
+    for did_item in read_dids:
+        if not isinstance(did_item, dict):
+            acc["blocked_cmds"].append("Ungültiger read_dids-Eintrag")
+            continue
+        svc = str(did_item.get("service", default_svc))
+        did_hex = str(did_item.get("did", ""))
+        if any(ch in svc or ch in did_hex for ch in ("\r", "\n", "\0", "\t", ";")):
+            acc["blocked_cmds"].append(f"{did_item.get('name', 'DID')}: Steuerzeichen verboten")
+            continue
+        svc_clean = svc.strip().upper()
+        did_clean = " ".join(did_hex.strip().upper().split())
+        full_cmd = f"{svc_clean} {did_clean}".strip()
+        lvl, sid, reason = classify_command_hex(full_cmd)
+        _apply_read_level(lvl, sid, reason, did_item.get("name", "DID"), acc)
+
+
+def _inspect_dtc_cmd(ecu: dict, acc: dict):
+    dtc_cmd = ecu.get("uds_dtc_cmd")
+    if dtc_cmd is None or not str(dtc_cmd).strip():
+        return
+    lvl, sid, reason = classify_command_hex(str(dtc_cmd))
+    _apply_read_level(lvl, sid, reason, "DTC-Abfrage", acc)
+
+
+def _inspect_extra_cmds(ecu: dict, acc: dict):
+    for raw_field in ("extra_cmds", "write_cmds", "commands"):
+        cmds = ecu.get(raw_field)
+        if cmds is None:
+            continue
+        if not isinstance(cmds, list):
+            acc["blocked_cmds"].append(f"Feld '{raw_field}' ist keine Liste")
+            continue
+        for entry in cmds:
+            cmd_val = entry.get("cmd", "") if isinstance(entry, dict) else entry
+            lbl = entry.get("name", raw_field) if isinstance(entry, dict) else raw_field
+            _inspect_hex_entry(str(cmd_val), str(lbl), acc["write_cmds"], acc["interactive_cmds"], acc["blocked_cmds"])
+
+
+def _inspect_ecu(ecu, acc: dict) -> list:
+    if not isinstance(ecu, dict):
+        acc["blocked_cmds"].append("Ungültiger ECU-Eintrag (kein Objekt)")
+        return []
+    ecu_proto = str(ecu.get("protocol", "uds")).strip().lower()
+    default_svc = "1A" if ecu_proto == "gmlan" else "22"
+    _inspect_read_dids(ecu, default_svc, acc)
+    _inspect_dtc_cmd(ecu, acc)
+    _inspect_extra_cmds(ecu, acc)
+    ecu_acts = ecu.get("actions")
+    if isinstance(ecu_acts, list):
+        return ecu_acts
+    if ecu_acts is not None:
+        acc["blocked_cmds"].append("Feld 'ecu.actions' ist keine Liste")
+    return []
+
+
+def _inspect_action(act, acc: dict):
+    if not isinstance(act, dict):
+        acc["blocked_cmds"].append("Ungültiger actions-Eintrag")
+        return
+    atype = str(act.get("type", "")).strip().lower()
+    name = str(act.get("name", atype or "Aktion"))
+    cmd_val = act.get("cmd")
+    routine_id = str(act.get("routine_id", "")).strip().upper()
+    did_target = str(act.get("did", "")).strip().upper()
+
+    if isinstance(cmd_val, str) and cmd_val.strip():
+        _inspect_hex_entry(cmd_val, name, acc["write_cmds"], acc["interactive_cmds"], acc["blocked_cmds"])
+    elif atype == "coding" or did_target:
+        acc["write_cmds"].append(f"{name} (Codierung {did_target or 'DID'})".strip())
+    elif atype in ("actuator_test", "basic_setting") or routine_id:
+        r_clean = re.sub(r"[^0-9A-F]", "", routine_id)
+        if r_clean.startswith("FF"):
+            acc["blocked_cmds"].append(f"{name}: Reservierte Routine-ID ({routine_id}) gesperrt")
+        else:
+            acc["interactive_cmds"].append(f"{name} ({atype or 'routine'} {routine_id})".strip())
+    else:
+        acc["blocked_cmds"].append(f"{name}: Unbekannter Aktionstyp ohne Befehl")
+
+
+def _effective_safety_level(declared: str, acc: dict) -> tuple[str, str, str]:
+    if acc["blocked_cmds"] or acc["write_cmds"] or declared in ("coding", "write"):
+        if acc["blocked_cmds"]:
+            return "write", "red", "Blockierte / Schreib-Befehle"
+        return "write", "red", "Schreib- / Codierzugriff"
+    if acc["interactive_cmds"] or declared in ("actuator_test", "basic_setting", "interactive"):
+        return "interactive", "yellow", "Stellglied / Grundeinstellung"
+    return "read_only", "green", "Nur lesend (risikolos)"
+
+
 def analyze_plugin_safety(plugin_data: object) -> dict:
     """
     Prüft den echten JSON-Inhalt eines Plugins unabhängig vom Titel (defensiv gegen defekte Typen).
     """
     if not isinstance(plugin_data, dict):
-        return {
-            "effective_level": "write",
-            "color": "red",
-            "badge": "Ungültige Plugin-Struktur",
-            "declared": "invalid",
-            "mismatch": True,
-            "read_count": 0,
-            "chart_count": 0,
-            "action_count": 0,
-            "interactive_cmds": [],
-            "write_cmds": [],
-            "blocked_cmds": ["Plugin ist kein JSON-Objekt"],
-        }
+        return _invalid_plugin_result()
 
-    read_count = 0
-    write_cmds: list[str] = []
-    interactive_cmds: list[str] = []
-    blocked_cmds: list[str] = []
-
-    ecus_raw = plugin_data.get("ecus")
-    if ecus_raw is not None and not isinstance(ecus_raw, list):
-        blocked_cmds.append("Feld 'ecus' ist keine Liste")
-    ecus = ecus_raw if isinstance(ecus_raw, list) else []
-
-    charts_raw = plugin_data.get("charts")
-    if charts_raw is not None and not isinstance(charts_raw, list):
-        blocked_cmds.append("Feld 'charts' ist keine Liste")
-    charts = charts_raw if isinstance(charts_raw, list) else []
-
-    actions_raw = plugin_data.get("actions")
-    if actions_raw is not None and not isinstance(actions_raw, list):
-        blocked_cmds.append("Feld 'actions' ist keine Liste")
-    actions = list(actions_raw) if isinstance(actions_raw, list) else []
+    acc = _new_safety_acc()
+    ecus = _field_list(plugin_data, "ecus", acc)
+    charts = _field_list(plugin_data, "charts", acc)
+    actions = _field_list(plugin_data, "actions", acc)
 
     for ecu in ecus:
-        if not isinstance(ecu, dict):
-            blocked_cmds.append("Ungültiger ECU-Eintrag (kein Objekt)")
-            continue
-        ecu_proto = str(ecu.get("protocol", "uds")).strip().lower()
-        default_svc = "1A" if ecu_proto == "gmlan" else "22"
-
-        read_dids = ecu.get("read_dids")
-        if isinstance(read_dids, list):
-            for did_item in read_dids:
-                if not isinstance(did_item, dict):
-                    blocked_cmds.append("Ungültiger read_dids-Eintrag")
-                    continue
-                svc = str(did_item.get("service", default_svc))
-                did_hex = str(did_item.get("did", ""))
-                if any(ch in svc or ch in did_hex for ch in ("\r", "\n", "\0", "\t", ";")):
-                    blocked_cmds.append(f"{did_item.get('name', 'DID')}: Steuerzeichen verboten")
-                    continue
-                svc_clean = svc.strip().upper()
-                did_clean = " ".join(did_hex.strip().upper().split())
-                full_cmd = f"{svc_clean} {did_clean}".strip()
-                lvl, sid, reason = classify_command_hex(full_cmd)
-                if lvl == "read_only":
-                    read_count += 1
-                elif lvl == "interactive":
-                    interactive_cmds.append(f"{did_item.get('name', 'DID')} ({sid}: {reason})")
-                elif lvl == "write":
-                    write_cmds.append(f"{did_item.get('name', 'DID')} ({sid}: {reason})")
-                else:
-                    blocked_cmds.append(f"{did_item.get('name', 'DID')}: {reason}")
-        elif read_dids is not None:
-            blocked_cmds.append("Feld 'read_dids' ist keine Liste")
-
-        dtc_cmd = ecu.get("uds_dtc_cmd")
-        if dtc_cmd is not None and str(dtc_cmd).strip():
-            lvl, sid, reason = classify_command_hex(str(dtc_cmd))
-            if lvl == "read_only":
-                read_count += 1
-            elif lvl == "interactive":
-                interactive_cmds.append(f"DTC-Abfrage ({sid}: {reason})")
-            elif lvl == "write":
-                write_cmds.append(f"DTC-Abfrage ({sid}: {reason})")
-            else:
-                blocked_cmds.append(f"uds_dtc_cmd: {reason}")
-
-        for raw_field in ("extra_cmds", "write_cmds", "commands"):
-            cmds = ecu.get(raw_field)
-            if cmds is None:
-                continue
-            if not isinstance(cmds, list):
-                blocked_cmds.append(f"Feld '{raw_field}' ist keine Liste")
-                continue
-            for entry in cmds:
-                cmd_val = entry.get("cmd", "") if isinstance(entry, dict) else entry
-                lbl = entry.get("name", raw_field) if isinstance(entry, dict) else raw_field
-                _inspect_hex_entry(str(cmd_val), str(lbl), write_cmds, interactive_cmds, blocked_cmds)
-
-        ecu_acts = ecu.get("actions")
-        if isinstance(ecu_acts, list):
-            actions.extend(ecu_acts)
-        elif ecu_acts is not None:
-            blocked_cmds.append("Feld 'ecu.actions' ist keine Liste")
+        actions.extend(_inspect_ecu(ecu, acc))
 
     for act in actions:
-        if not isinstance(act, dict):
-            blocked_cmds.append("Ungültiger actions-Eintrag")
-            continue
-        atype = str(act.get("type", "")).strip().lower()
-        name = str(act.get("name", atype or "Aktion"))
-        cmd_val = act.get("cmd")
-        routine_id = str(act.get("routine_id", "")).strip().upper()
-        did_target = str(act.get("did", "")).strip().upper()
-
-        if isinstance(cmd_val, str) and cmd_val.strip():
-            _inspect_hex_entry(cmd_val, name, write_cmds, interactive_cmds, blocked_cmds)
-        elif atype == "coding" or did_target:
-            write_cmds.append(f"{name} (Codierung {did_target or 'DID'})".strip())
-        elif atype in ("actuator_test", "basic_setting") or routine_id:
-            r_clean = re.sub(r"[^0-9A-F]", "", routine_id)
-            if r_clean.startswith("FF"):
-                blocked_cmds.append(f"{name}: Reservierte Routine-ID ({routine_id}) gesperrt")
-            else:
-                interactive_cmds.append(f"{name} ({atype or 'routine'} {routine_id})".strip())
-        else:
-            blocked_cmds.append(f"{name}: Unbekannter Aktionstyp ohne Befehl")
+        _inspect_action(act, acc)
 
     if isinstance(plugin_data.get("graph"), dict) and not charts:
         chart_count = 1
@@ -357,19 +384,7 @@ def analyze_plugin_safety(plugin_data: object) -> dict:
         chart_count = len(charts)
 
     declared = str(plugin_data.get("safety", "read_only")).strip().lower()
-    if blocked_cmds or write_cmds or declared in ("coding", "write"):
-        effective = "write"
-        color = "red"
-        badge = "Schreib- / Codierzugriff" if not blocked_cmds else "Blockierte / Schreib-Befehle"
-    elif interactive_cmds or declared in ("actuator_test", "basic_setting", "interactive"):
-        effective = "interactive"
-        color = "yellow"
-        badge = "Stellglied / Grundeinstellung"
-    else:
-        effective = "read_only"
-        color = "green"
-        badge = "Nur lesend (risikolos)"
-
+    effective, color, badge = _effective_safety_level(declared, acc)
     mismatch = (declared == "read_only") and (effective != "read_only")
     return {
         "effective_level": effective,
@@ -377,12 +392,12 @@ def analyze_plugin_safety(plugin_data: object) -> dict:
         "badge": badge,
         "declared": declared,
         "mismatch": mismatch,
-        "read_count": read_count,
+        "read_count": acc["read_count"],
         "chart_count": chart_count,
         "action_count": len(actions),
-        "interactive_cmds": interactive_cmds,
-        "write_cmds": write_cmds,
-        "blocked_cmds": blocked_cmds,
+        "interactive_cmds": acc["interactive_cmds"],
+        "write_cmds": acc["write_cmds"],
+        "blocked_cmds": acc["blocked_cmds"],
     }
 
 
