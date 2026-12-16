@@ -25,7 +25,9 @@ modules:
       - chmod +x /app/bin/blueobd
       - install -Dm644 org.blueobd.BlueOBD.desktop /app/share/applications/org.blueobd.BlueOBD.desktop
       - install -Dm644 icons/org.blueobd.BlueOBD.png /app/share/icons/hicolor/512x512/apps/org.blueobd.BlueOBD.png
-      - install -Dm644 icons/blueobd.svg /app/share/icons/hicolor/scalable/apps/org.blueobd.BlueOBD.svg
+      # Kein skalierbares SVG im Flatpak: appstreamcli compose lädt Icons über
+      # gdk-pixbuf, und das GNOME-SDK hat keinen SVG-Loader (icon-file-read-error).
+      # Die PNGs decken alle Größen ab; das SVG bleibt für lokale Installationen im Repo.
       - install -Dm644 icons/blueobd-symbolic.svg /app/share/icons/hicolor/symbolic/apps/org.blueobd.BlueOBD-symbolic.svg
       - |
         for size in 16 32 48 64 128 256; do
