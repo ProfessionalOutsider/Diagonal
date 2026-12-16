@@ -4,8 +4,8 @@ on:
   push:
     branches: ["main", "master"]
     paths:
-      - "zenobd/docs/**"
-      - "zenobd/mkdocs.yml"
+      - "blueobd/docs/**"
+      - "blueobd/mkdocs.yml"
       - ".github/workflows/docs.yml"
   workflow_dispatch:
 
@@ -29,11 +29,11 @@ jobs:
       - name: Install MkDocs Material
         run: pip install --no-cache-dir mkdocs-material
       - name: Build static site
-        working-directory: zenobd
+        working-directory: blueobd
         run: mkdocs build --strict
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: zenobd/site
+          path: blueobd/site
 
   deploy:
     environment:

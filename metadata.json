@@ -1,6 +1,0 @@
-{
-  "name": "ZenOBD Feature-Freeze Patch",
-  "description": "Download und Schritt-für-Schritt-Anleitung für den ZenOBD Feature-Freeze Patch.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
