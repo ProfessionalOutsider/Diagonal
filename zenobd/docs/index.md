@@ -14,8 +14,8 @@ ZenOBD spricht klassische **ELM327 / STN / vLinker / OBDLink**-Adapter über **B
 - **Erweiterbar durch externe Plugins:** ZenOBD `v1.0.0` wird bewusst **ohne eigene Fahrzeug-Plugins** ausgeliefert. Fahrzeugspezifische Steuergeräte-Definitionen lassen sich separat als JSON oder ZIP importieren und mit `tools/zenobd_lint.py` vorab prüfen.
 - **Datenschutz eingebaut:** Lokales Sitzungsarchiv mit wählbarer Aufbewahrung und automatische FIN-/MAC-Schwärzung beim Log-Export.
 
-!!! warning "Hinweis zur Nutzung"
-    ZenOBD ist ein experimentelles Open-Source-Diagnosewerkzeug. Der Standardmodus ist **Nur lesend**. Jegliche Anwendung am Fahrzeug erfolgt auf eigene Verantwortung.
+!!! warning "Hinweis zur Nutzung (Still in Work & KI-gestützte Entwicklung)"
+    ZenOBD befindet sich aktuell noch aktiv im Aufbau (**Still in Work**). Große Teile des Codes, der GTK4-Oberfläche, der Testsuite und dieser Dokumentation wurden **mit KI-Unterstützung** unter menschlicher Anleitung erstellt. Der Standardmodus ist **Nur lesend** — jegliche Anwendung am Fahrzeug erfolgt auf eigene Verantwortung.
 
 ## Weiterführende Seiten
 

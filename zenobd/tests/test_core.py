@@ -1481,6 +1481,30 @@ class FreezeHygieneAndSignatureTests(unittest.TestCase):
                 os.environ["LC_ALL"] = old_lc
             set_language("de")
 
+    def test_flatpak_manifest_assets_and_build_script(self):
+        yml_path = os.path.join(ROOT_DIR, "org.zenobd.ZenOBD.yml")
+        yml_txt = open(yml_path, "r", encoding="utf-8").read()
+        for req_file in (
+            "org.zenobd.ZenOBD.desktop",
+            "org.zenobd.ZenOBD.metainfo.xml",
+            os.path.join("icons", "org.zenobd.ZenOBD.png"),
+            "build.sh",
+        ):
+            abs_p = os.path.join(ROOT_DIR, req_file)
+            self.assertTrue(os.path.isfile(abs_p), f"Flatpak-Asset fehlt: {req_file}")
+
+        png_hdr = open(os.path.join(ROOT_DIR, "icons", "org.zenobd.ZenOBD.png"), "rb").read(8)
+        self.assertEqual(png_hdr, b"\x89PNG\r\n\x1a\n")
+        self.assertIn("org.zenobd.ZenOBD.desktop", yml_txt)
+
+        build_txt = open(os.path.join(ROOT_DIR, "build.sh"), "r", encoding="utf-8").read()
+        self.assertNotIn("--repo=build-dir/repo build-dir", build_txt)
+        self.assertIn("SCRIPT_DIR=", build_txt)
+
+        readme_txt = open(os.path.join(ROOT_DIR, "README.md"), "r", encoding="utf-8").read()
+        self.assertIn("Still in Work", readme_txt)
+        self.assertIn("AI", readme_txt)
+
 
 if __name__ == "__main__":
     unittest.main()
