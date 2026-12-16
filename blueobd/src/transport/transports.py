@@ -179,7 +179,8 @@ class USBSerialTransport(_BaseELMStreamTransport):
                 if self.consecutive_timeouts >= self.MAX_CONSECUTIVE_TIMEOUTS:
                     self.close()
                     raise TransportDisconnectedError("USB-Adapter antwortet nicht mehr (Timeout).")
-                break
+                return ""
+
             rlist, _, xlist = select.select([self.fd], [], [self.fd], rem)
             if xlist:
                 self.close()
@@ -277,6 +278,7 @@ class WifiTCPTransport(_BaseELMStreamTransport):
             if self.consecutive_timeouts >= self.MAX_CONSECUTIVE_TIMEOUTS:
                 self.close()
                 raise TransportDisconnectedError("WLAN-Adapter antwortet nicht mehr (Timeout).")
+            return ""
         except TransportDisconnectedError:
             raise
         except OSError as exc:

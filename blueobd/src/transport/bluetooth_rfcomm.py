@@ -136,6 +136,7 @@ class BluetoothRFCOMM:
                 raise TransportDisconnectedError(
                     "Adapter antwortet nicht mehr (wiederholter Timeout)."
                 )
+            return ""
         except TransportDisconnectedError:
             raise
         except OSError as exc:

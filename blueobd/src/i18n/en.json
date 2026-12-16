@@ -342,6 +342,7 @@
   "Fehlercode-Protokoll": "Fault Code Report",
   "Fehlercodes & Bedingungen": "Fault Codes & Conditions",
   "Fehlercodes gelöscht": "Trouble codes cleared",
+  "Fehlercodes löschen ist im Nur-Lesend-Modus gesperrt.": "Clearing fault codes is locked in read-only mode.",
   "Fehlercodes löschen?": "Clear Trouble Codes?",
   "Fehlercodes: {0} • Bordnetz: {1}": "Fault codes: {0} • Battery: {1}",
   "Fehlerspeicher": "Fault Memory",
