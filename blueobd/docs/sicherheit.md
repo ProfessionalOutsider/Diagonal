@@ -16,6 +16,17 @@ Schreibende Diagnosen können im ungünstigsten Fall Steuergeräte sperren oder 
 | **Sauberer Abbruch** | Während einer Haltezeit gibt die Engine das Transport-Lock frei; ein `finally`-Block setzt die Sitzung (`TesterPresent` / Standard-Session) danach immer zurück. |
 | **Dateisystem & Export** | Transport-Befehle erlauben nur ASCII ohne Steuerzeichen (`< 0x20` / `0x7F`); Exporte (PDF, CSV, Logs) und Plugin-Löschungen blockieren Symlinks und Pfadausbrüche. |
 
+## Flatpak-Sandbox & Berechtigungen
+
+Die Flatpak-Sandbox ist so knapp wie möglich gehalten; zwei Berechtigungen sind bewusst erforderlich:
+
+| Berechtigung | Grund |
+| :--- | :--- |
+| `--share=network` | WiFi/TCP-Adapter (ELM327-WLAN, vLinker). Bluetooth selbst nutzt `--allow=bluetooth` + `--system-talk-name=org.bluez` und braucht kein Netzwerk. |
+| `--device=all` | Serielle USB-Adapter (`/dev/ttyUSB*`, `/dev/ttyACM*`). |
+
+Weder die App noch ein Plugin kann damit auf Fahrzeugdaten im Internet zugreifen: BlueOBD arbeitet ausschließlich lokal, es gibt keine Telemetrie und keine Update-Server. Wer nur Bluetooth nutzt, kann die beiden Zeilen in `org.blueobd.BlueOBD.yml` vor dem Bauen entfernen — Bluetooth und die Demo-Modi funktionieren dann vollständig.
+
 ## Datenschutz & Anonymisierung
 
 Beim Export von Diagnose-Logs bietet BlueOBD optional die **Community-Anonymisierung**:

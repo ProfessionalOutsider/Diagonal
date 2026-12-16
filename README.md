@@ -1,7 +1,7 @@
 # BlueOBD – Offline Vehicle Diagnostics for Linux
 
-> **Status: Still in Work (Work in Progress / Early Preview)**  
-> This repository is actively being prepared for its first public release. GitHub Actions (automated CI tests) and the live GitHub Pages documentation will go active once the repository is switched to **Public**.
+> **Status: Beta**  
+> This repository is being prepared for its first public beta release. GitHub Actions (automated CI tests) and the live GitHub Pages documentation will go active once the repository is switched to **Public**.
 
 > **Transparency Note – Built with AI Assistance**  
 > Large parts of BlueOBD's codebase, GTK4 UI implementation, test suite, and documentation were developed **with AI assistance**, guided by human vehicle diagnostics experience, architecture decisions, and manual hardware checks. Always start in the default **Read-Only** mode and review safety-relevant logic before connecting to a live vehicle.
