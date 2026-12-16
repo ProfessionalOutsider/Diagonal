@@ -13,6 +13,26 @@ import zipfile
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC_DIR = os.path.join(ROOT_DIR, "src")
+
+WINDOW_UI_FILES = (
+    "ui/window.py",
+    "ui/win_shell.py",
+    "ui/win_connection.py",
+    "ui/win_vehicle.py",
+    "ui/win_faults.py",
+    "ui/win_live.py",
+    "ui/win_log.py",
+    "ui/win_ecu.py",
+    "ui/win_shared.py",
+)
+
+
+def window_ui_text() -> str:
+    parts = []
+    for rel in WINDOW_UI_FILES:
+        with open(os.path.join(SRC_DIR, rel), "r", encoding="utf-8") as fh:
+            parts.append(fh.read())
+    return "\n".join(parts)
 if SRC_DIR not in sys.path:
     sys.path.insert(0, SRC_DIR)
 
@@ -522,7 +542,7 @@ class TrustModelAndVehicleMatchingTests(unittest.TestCase):
         self.assertIn("GNU GENERAL PUBLIC LICENSE", lic_txt)
         self.assertIn("Version 3", lic_txt)
 
-        win_txt = open(os.path.join(SRC_DIR, "ui", "window.py"), "r", encoding="utf-8").read()
+        win_txt = window_ui_text()
         for tok in ("@success_color", "@warning_color", "@error_color", "@accent_color", "font-size: smaller", "#1b6e45"):
             self.assertIn(tok, win_txt)
         for bad_css in ("12px", "12.5px", "#1a4a9a", "#1b5e2a", "#7a4a00", "#962218", "#8a5300"):
@@ -1011,7 +1031,7 @@ class FreezeHygieneAndSignatureTests(unittest.TestCase):
             for tok in brand_tokens:
                 self.assertNotIn(tok, low, f"Markenbindung {tok!r} in Label {label!r}")
 
-        for ui_rel in ("ui/window.py", "ui/ecu_page.py"):
+        for ui_rel in WINDOW_UI_FILES + ("ui/ecu_page.py",):
             with open(os.path.join(SRC_DIR, ui_rel), "r", encoding="utf-8") as fu:
                 ui_txt = fu.read().lower()
             for tok in ("gmlan", "gm-lan", "corsa d", "bosch me7", "1-klick freischalten"):
@@ -1039,6 +1059,34 @@ class FreezeHygieneAndSignatureTests(unittest.TestCase):
                                 defs.setdefault(key, []).append((params, sub.args.kwarg is not None))
 
         ui_dir = os.path.join(SRC_DIR, "ui")
+        window_files = {
+            f for f in os.listdir(ui_dir)
+            if f.endswith(".py") and (f == "window.py" or f.startswith("win_"))
+        }
+        window_self_pool: set[str] = set()
+        for wf in sorted(window_files):
+            with open(os.path.join(ui_dir, wf), "r", encoding="utf-8") as fw:
+                wtree = ast.parse(fw.read(), filename=wf)
+            for wnode in wtree.body:
+                if not isinstance(wnode, ast.ClassDef):
+                    continue
+                for sub in wnode.body:
+                    if isinstance(sub, ast.FunctionDef):
+                        window_self_pool.add(sub.name)
+                    elif isinstance(sub, ast.Assign):
+                        for t_node in sub.targets:
+                            if isinstance(t_node, ast.Name):
+                                window_self_pool.add(t_node.id)
+                    elif isinstance(sub, ast.AnnAssign) and isinstance(sub.target, ast.Name):
+                        window_self_pool.add(sub.target.id)
+                for sub in ast.walk(wnode):
+                    if (
+                        isinstance(sub, ast.Attribute)
+                        and isinstance(sub.value, ast.Name)
+                        and sub.value.id == "self"
+                        and isinstance(sub.ctx, ast.Store)
+                    ):
+                        window_self_pool.add(sub.attr)
         gtk_prefixes = ("get_", "set_", "add_", "remove_", "connect", "close", "present", "add", "append", "remove", "show", "hide")
         for fn in sorted(os.listdir(ui_dir)):
             if not fn.endswith(".py"):
@@ -1084,6 +1132,8 @@ class FreezeHygieneAndSignatureTests(unittest.TestCase):
                         a for a in sorted(loaded)
                         if a not in assigned and a not in methods and a not in class_vars and not a.startswith(gtk_prefixes)
                     ]
+                    if fn in window_files:
+                        missing = [a for a in missing if a not in window_self_pool]
                     self.assertEqual(missing, [], f"Undefinierte self-Attribute in {fn}:{node.name}: {missing}")
 
 
@@ -1363,8 +1413,7 @@ class FreezeHygieneAndSignatureTests(unittest.TestCase):
         for doc_page in ("index.md", "installation.md", "sicherheit.md", "plugins.md"):
             self.assertTrue(os.path.isfile(os.path.join(ROOT_DIR, "docs", doc_page)))
 
-        with open(os.path.join(SRC_DIR, "ui", "window.py"), "r", encoding="utf-8") as f:
-            win_txt = f.read()
+        win_txt = window_ui_text()
         self.assertIn("version=APP_VERSION", win_txt)
 
         with open(os.path.join(SRC_DIR, "ui", "preferences_dialog.py"), "r", encoding="utf-8") as f:
@@ -1395,8 +1444,7 @@ class FreezeHygieneAndSignatureTests(unittest.TestCase):
                 BluetoothRFCOMM._validate_wire_command(bad)
         self.assertEqual(BluetoothRFCOMM._validate_wire_command(" 22 F1 90 "), "22 F1 90")
 
-        with open(os.path.join(SRC_DIR, "ui", "window.py"), "r", encoding="utf-8") as f:
-            win_txt = f.read()
+        win_txt = window_ui_text()
         self.assertIn("not CODING_ENABLED_FOR_FREEZE", win_txt)
         self.assertGreaterEqual(win_txt.count("os.path.islink("), 3)
 
