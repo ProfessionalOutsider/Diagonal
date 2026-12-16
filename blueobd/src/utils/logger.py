@@ -237,12 +237,13 @@ def anonymize_log_text(
             out = out.replace(cn, "[Adapter entfernt]")
             stats["adapters"] += 1
 
-    if out.startswith("=== BlueOBD Diagnose-Log ==="):
-        note = "Anonymisiert: Ja (FIN/Hex-FIN, MAC, Adaptername geprüft)"
-        if "Anonymisiert:" not in out:
+    header = _t("=== BlueOBD Diagnose-Log ===")
+    if out.startswith(header):
+        note = _t("Anonymisiert: Ja (FIN/Hex-FIN, MAC, Adaptername geprüft)")
+        if note not in out:
             out = out.replace(
-                "=== BlueOBD Diagnose-Log ===\n",
-                f"=== BlueOBD Diagnose-Log ===\n{note}\n",
+                header + "\n",
+                header + "\n" + note + "\n",
                 1,
             )
 
@@ -319,7 +320,7 @@ class DiagnosticLogger:
         return_stats: bool = False,
     ):
         lines = [
-            "=== BlueOBD Diagnose-Log ===",
+            _t("=== BlueOBD Diagnose-Log ==="),
             f"Zeitpunkt : {datetime.datetime.now().isoformat(timespec='seconds')}",
             f"System    : {platform.system()} {platform.release()} ({platform.machine()})",
             f"Python    : {platform.python_version()}",

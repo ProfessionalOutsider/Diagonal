@@ -91,45 +91,46 @@ def _check_live_safety_preconditions(
     exp_vin_clean: str,
 ) -> tuple[bool, dict]:
     if transport is None:
-        return False, {"ok": False, "reason": "Kein aktiver Fahrzeug-Transport verbunden (Fail-Closed)."}
+        return False, {"ok": False, "reason": _t("Kein aktiver Fahrzeug-Transport verbunden (Fail-Closed).")}
 
     with (getattr(transport, "lock", None) or contextlib.nullcontext()):
         volt_v = _extract_voltage_v(transport, volt_offset_v)
         if volt_v is None:
             return False, {
                 "ok": False,
-                "reason": "Batteriespannung nicht lesbar — Ausführung blockiert (Fail-Closed).",
+                "reason": _t("Batteriespannung nicht lesbar — Ausführung blockiert (Fail-Closed)."),
             }
         if volt_v < volt_min:
             return False, {
                 "ok": False,
-                "reason": f"Batteriespannung zu niedrig ({volt_v:.1f} V < {volt_min:.1f} V).",
+                "reason": _t("Batteriespannung zu niedrig ({0:.1f} V < {1:.1f} V).", volt_v, volt_min),
             }
 
         speed_kmh = _extract_speed_kmh(transport)
         if speed_kmh is None:
             return False, {
                 "ok": False,
-                "reason": "Geschwindigkeit (01 0D) nicht lesbar — Stillstand unbestätigt (Fail-Closed).",
+                "reason": _t("Geschwindigkeit (01 0D) nicht lesbar — Stillstand unbestätigt (Fail-Closed)."),
             }
         if speed_kmh > 0:
             return False, {
                 "ok": False,
-                "reason": f"Fahrzeug bewegt sich ({speed_kmh} km/h). Ausführung nur im Stand!",
+                "reason": _t("Fahrzeug bewegt sich ({0} km/h). Ausführung nur im Stand!", speed_kmh),
             }
 
         live_vin = _read_live_vin_fail_closed(transport, ecu_cfg)
         if not live_vin:
             return False, {
                 "ok": False,
-                "reason": "Fahrzeug-FIN konnte vor dem Eingriff nicht live bestätigt werden (Fail-Closed).",
+                "reason": _t("Fahrzeug-FIN konnte vor dem Eingriff nicht live bestätigt werden (Fail-Closed)."),
             }
         if live_vin != exp_vin_clean:
             return False, {
                 "ok": False,
-                "reason": (
-                    f"Fahrzeug-Abgleich fehlgeschlagen: Live-FIN ({live_vin[:8]}…) "
-                    f"stimmt nicht mit Sitzung ({exp_vin_clean[:8]}…) überein!"
+                "reason": _t(
+                    "Fahrzeug-Abgleich fehlgeschlagen: Live-FIN ({0}…) stimmt nicht mit Sitzung ({1}…) überein!",
+                    live_vin[:8],
+                    exp_vin_clean[:8],
                 ),
             }
 
@@ -159,7 +160,7 @@ def prepare_action_execution(
     if read_only_mode:
         return {
             "ok": False,
-            "reason": "Sicherheitsmodus 'Nur lesend' ist aktiv — Schreib-/Stellgliedfunktionen sind blockiert.",
+            "reason": _t("Sicherheitsmodus 'Nur lesend' ist aktiv — Schreib-/Stellgliedfunktionen sind blockiert."),
         }
 
     atype = str((action_cfg or {}).get("type", "actuator_test")).strip().lower()
@@ -171,23 +172,23 @@ def prepare_action_execution(
         cmd = f"31 01 {routine_id}"
 
     if not cmd:
-        return {"ok": False, "reason": "Kein gültiger Aktionsbefehl oder Routine-ID definiert."}
+        return {"ok": False, "reason": _t("Kein gültiger Aktionsbefehl oder Routine-ID definiert.")}
 
     level, sid, reason = classify_command_hex(cmd)
     if level == "blocked":
-        return {"ok": False, "reason": f"Befehl blockiert: {reason}"}
+        return {"ok": False, "reason": _t("Befehl blockiert: {0}", reason)}
 
     if (atype == "coding" or sid in ("2E", "3B")) and not CODING_ENABLED_FOR_FREEZE:
         return {
             "ok": False,
-            "reason": "Codierung (2E/3B) ist in diesem Feature-Freeze deaktiviert, bis Backup, Rücklesen und 1-Klick-Wiederherstellung am Fahrzeug verifiziert sind.",
+            "reason": _t("Codierung (2E/3B) ist in diesem Feature-Freeze deaktiviert, bis Backup, Rücklesen und 1-Klick-Wiederherstellung am Fahrzeug verifiziert sind."),
         }
 
     exp_vin_clean = normalize_vin(expected_vin)
     if not vin_verified or not is_valid_vin_format(exp_vin_clean):
         return {
             "ok": False,
-            "reason": "Fahrzeug-FIN ist nicht verifiziert (Fail-Closed). Manuell eingegebene oder fehlende FIN schaltet keine Stellglieder/Schreibfunktionen frei.",
+            "reason": _t("Fahrzeug-FIN ist nicht verifiziert (Fail-Closed). Manuell eingegebene oder fehlende FIN schaltet keine Stellglieder/Schreibfunktionen frei."),
         }
 
     if is_demo:
@@ -200,9 +201,9 @@ def prepare_action_execution(
             "voltage_v": 13.9,
             "speed_kmh": 0,
             "live_vin": exp_vin_clean,
-            "backup_value": "00 00 (Demo-Backup)" if (atype == "coding" and target_did) else None,
+            "backup_value": _t("00 00 (Demo-Backup)") if (atype == "coding" and target_did) else None,
             "requires_confirmation": True,
-            "reason": "Alle Fail-Closed-Vorbedingungen erfüllt — bereit nach ausdrücklicher Bestätigung.",
+            "reason": _t("Alle Fail-Closed-Vorbedingungen erfüllt — bereit nach ausdrücklicher Bestätigung."),
         }
 
     ok_live, live_info = _check_live_safety_preconditions(
@@ -227,7 +228,7 @@ def prepare_action_execution(
         "live_vin": live_info["live_vin"],
         "backup_value": backup_value,
         "requires_confirmation": True,
-        "reason": "Alle Fail-Closed-Vorbedingungen erfüllt — bereit nach ausdrücklicher Bestätigung.",
+        "reason": _t("Alle Fail-Closed-Vorbedingungen erfüllt — bereit nach ausdrücklicher Bestätigung."),
     }
 
 
@@ -281,7 +282,7 @@ def _interpret_action_response(raw: str, req_sid: int) -> tuple[bool, str]:
 
     txt = str(raw or "").strip()
     if not txt:
-        return False, "Keine Antwort vom Steuergerät"
+        return False, _t("Keine Antwort vom Steuergerät")
     up = txt.upper()
     if any(err in up for err in ("NO DATA", "UNABLE", "ERROR", "STOPPED", "?")):
         return False, txt
@@ -299,14 +300,14 @@ def _interpret_action_response(raw: str, req_sid: int) -> tuple[bool, str]:
             if nrc == 0x78:
                 pending_nrc = True
                 continue
-            return False, f"{UDS_NRC_MAP.get(nrc, 'Abgelehnt')} (NRC 0x{nrc:02X})"
+            return False, _t("{0} (NRC 0x{1:02X})", _t(UDS_NRC_MAP.get(nrc, "Abgelehnt")), nrc)
         valid_lines.append(ln)
 
     if any(_line_starts_with_positive_sid(ln, pos_sid) for ln in valid_lines):
-        return True, f"Positiv quittiert ({' | '.join(valid_lines) or txt})"
+        return True, _t("Positiv quittiert ({0})", " | ".join(valid_lines) or txt)
     if pending_nrc:
-        return False, f"{UDS_NRC_MAP.get(0x78, 'Antwort ausstehend')} (NRC 0x78)"
-    return False, f"Unerwartete Antwort: {txt}"
+        return False, _t("{0} (NRC 0x78)", _t(UDS_NRC_MAP.get(0x78, "Antwort ausstehend")))
+    return False, _t("Unerwartete Antwort: {0}", txt)
 
 
 def execute_actuator_action(
@@ -348,7 +349,7 @@ def execute_actuator_action(
             "cancelled": False,
             "raw": "",
             "stop_raw": "",
-            "message": prep.get("reason", "Vorbedingungen nicht erfüllt."),
+            "message": prep.get("reason", _t("Vorbedingungen nicht erfüllt.")),
         }
 
     if prep.get("level") != "interactive":
@@ -359,7 +360,7 @@ def execute_actuator_action(
             "cancelled": False,
             "raw": "",
             "stop_raw": "",
-            "message": "Direktausführung ist nur für Stellglieder/Routinen (2F/AE/31) freigeschaltet.",
+            "message": _t("Direktausführung ist nur für Stellglieder/Routinen (2F/AE/31) freigeschaltet."),
         }
 
     cmd = prep["cmd"]
@@ -375,7 +376,7 @@ def execute_actuator_action(
                 "cancelled": False,
                 "raw": "",
                 "stop_raw": "",
-                "message": f"Rücksetzbefehl nicht freigegeben: {s_reason}",
+                "message": _t("Rücksetzbefehl nicht freigegeben: {0}", s_reason),
             }
 
     try:
@@ -398,9 +399,10 @@ def execute_actuator_action(
             "cancelled": False,
             "raw": sim_raw,
             "stop_raw": sim_stop,
-            "message": (
-                f"Demo-Simulation erfolgreich ({sim_raw}) — "
-                f"nach {hold_s:.1f} s sauber zurückgesetzt."
+            "message": _t(
+                "Demo-Simulation erfolgreich ({0}) — nach {1:.1f} s sauber zurückgesetzt.",
+                sim_raw,
+                hold_s,
             ),
         }
 
@@ -412,7 +414,7 @@ def execute_actuator_action(
     stop_ok = not bool(stop_cmd)
     cancelled = False
     ext_session = bool((action_cfg or {}).get("extended_session", False))
-    interp_msg = "Nicht ausgeführt"
+    interp_msg = _t("Nicht ausgeführt")
 
     try:
         with (getattr(transport, "lock", None) or contextlib.nullcontext()):
@@ -421,7 +423,7 @@ def execute_actuator_action(
                 sess_raw = str(transport.send_uds("10 03") or "")
                 sess_ok, sess_msg = _interpret_action_response(sess_raw, 0x10)
                 if not sess_ok:
-                    interp_msg = f"Erweiterte Diagnose-Sitzung (10 03) fehlgeschlagen: {sess_msg} — Abbruch (Fail-Closed)."
+                    interp_msg = _t("Erweiterte Diagnose-Sitzung (10 03) fehlgeschlagen: {0} — Abbruch (Fail-Closed).", sess_msg)
                     if logger:
                         logger.log("WARN", interp_msg)
                     return {
@@ -469,9 +471,9 @@ def execute_actuator_action(
 
     suffix = ""
     if pos_ok and stop_cmd and stop_ok:
-        suffix = " — Vorzeitig abgebrochen und sicher zurückgesetzt." if cancelled else " — Stellglied wieder an ECU zurückgegeben."
+        suffix = _t(" — Vorzeitig abgebrochen und sicher zurückgesetzt.") if cancelled else _t(" — Stellglied wieder an ECU zurückgegeben.")
     elif pos_ok and stop_cmd and not stop_ok:
-        suffix = " — WARNUNG: Rücksetzbefehl nicht bestätigt!"
+        suffix = _t(" — WARNUNG: Rücksetzbefehl nicht bestätigt!")
 
     return {
         "ok": overall_ok,

@@ -710,7 +710,7 @@ def decode_iso14229_or_gmlan_payload(raw: str, req_sid: int, sub_bytes: bytes = 
     als Single-Frame und ISO-TP Multi-Frame inkl. verankerter NRC-Erkennung.
     """
     if not raw:
-        return False, b"", "Keine Antwort"
+        return False, b"", _t("Keine Antwort")
 
     pos_sid = (req_sid + 0x40) & 0xFF
     prefix_hex = f"{pos_sid:02X}" + sub_bytes.hex().upper()
@@ -731,7 +731,7 @@ def decode_iso14229_or_gmlan_payload(raw: str, req_sid: int, sub_bytes: bytes = 
             if nrc == 0x78:
                 pending_nrc = True
                 continue
-            return False, b"", f"{UDS_NRC_MAP.get(nrc, 'Abgelehnt')} (NRC 0x{nrc:02X})"
+            return False, b"", _t("{0} (NRC 0x{1:02X})", _t(UDS_NRC_MAP.get(nrc, "Abgelehnt")), nrc)
 
         if re.fullmatch(r"[0-9A-F]{3}", up):
             if capturing:
@@ -763,7 +763,7 @@ def decode_iso14229_or_gmlan_payload(raw: str, req_sid: int, sub_bytes: bytes = 
         expected = bytes([pos_sid]) + sub_bytes
         if raw_b.startswith(expected):
             return True, raw_b[len(expected):], "OK"
-        return False, b"", "Unerwartetes Multi-Frame-Format"
+        return False, b"", _t("Unerwartetes Multi-Frame-Format")
 
     for ln in lines:
         compact = re.sub(r"[^0-9A-F]", "", ln.upper())
@@ -775,13 +775,13 @@ def decode_iso14229_or_gmlan_payload(raw: str, req_sid: int, sub_bytes: bytes = 
             return True, payload, "OK"
 
     if pending_nrc:
-        return False, b"", f"{UDS_NRC_MAP.get(0x78, 'Antwort ausstehend')} (NRC 0x78)"
-    return False, b"", "Keine gültigen Steuergeräte-Daten"
+        return False, b"", _t("{0} (NRC 0x78)", _t(UDS_NRC_MAP.get(0x78, "Antwort ausstehend")))
+    return False, b"", _t("Keine gültigen Steuergeräte-Daten")
 
 
 def _format_did_value(payload: bytes, val_type: str) -> str:
     if not payload:
-        return "Leer"
+        return _t("Leer")
     if val_type == "ascii":
         cleaned = "".join(chr(b) if 0x20 <= b <= 0x7E else " " for b in payload)
         cleaned = re.sub(r"\s+", " ", cleaned).strip()
@@ -803,7 +803,7 @@ def _decode_uds_dtcs(raw: str) -> tuple[bool, list[dict], str]:
     if not ok:
         return False, [], msg
     if len(payload) < 1:
-        return True, [], "Keine DTCs"
+        return True, [], _t("Keine DTCs")
 
     data = payload[1:]
     dtcs: list[dict] = []
@@ -824,30 +824,30 @@ def _decode_uds_dtcs(raw: str) -> tuple[bool, list[dict], str]:
         code = f"{sys_ch}{(b1 & 0x3F):02X}{b2:02X}:{ftb:02X}"
         flags = []
         if status & 0x01:
-            flags.append("Aktiv")
+            flags.append(_t("Aktiv"))
         if status & 0x04:
-            flags.append("Pending")
+            flags.append(_t("Pending"))
         if status & 0x08:
-            flags.append("Gespeichert")
+            flags.append(_t("Gespeichert"))
         if status & 0x80:
-            flags.append("MIL")
+            flags.append(_t("MIL"))
         dtcs.append({
             "code": code,
             "status": ", ".join(flags) if flags else f"Status 0x{status:02X}",
         })
 
     if not dtcs and uncompleted_ignored > 0:
-        return True, [], f"Keine Fehlercodes ({uncompleted_ignored} ungetestete Monitore ausgeblendet)"
+        return True, [], _t("Keine Fehlercodes ({0} ungetestete Monitore ausgeblendet)", uncompleted_ignored)
     return True, dtcs, "OK"
 
 
 def _decode_gmlan_a9_dtcs(raw: str) -> tuple[bool, list[dict], str]:
     """Dekodiert GMLAN Service 0xA9 (Antwort 0xE9 oder Subfunktion 0x81) im Format B1 B2 FTB Status."""
     if not raw:
-        return False, [], "Keine GMLAN-DTC-Antwort"
+        return False, [], _t("Keine GMLAN-DTC-Antwort")
     txt_up = str(raw).upper()
     if any(err in txt_up for err in ("NO DATA", "UNABLE", "ERROR", "STOPPED")):
-        return False, [], "Keine gültigen Steuergeräte-Daten"
+        return False, [], _t("Keine gültigen Steuergeräte-Daten")
 
     ok, payload, msg = decode_iso14229_or_gmlan_payload(raw, 0xA9, b"")
     chunks: list[bytes] = []
@@ -881,13 +881,13 @@ def _decode_gmlan_a9_dtcs(raw: str) -> tuple[bool, list[dict], str]:
             seen_codes.add(code)
             flags = []
             if status & 0x01:
-                flags.append("Aktiv")
+                flags.append(_t("Aktiv"))
             if status & 0x04:
-                flags.append("Pending")
+                flags.append(_t("Pending"))
             if status & 0x08:
-                flags.append("Gespeichert")
+                flags.append(_t("Gespeichert"))
             if status & 0x80:
-                flags.append("MIL")
+                flags.append(_t("MIL"))
             dtcs.append({
                 "code": code,
                 "status": ", ".join(flags) if flags else f"GMLAN Status 0x{status:02X}",
@@ -946,7 +946,7 @@ def run_ecu_probe(
         for item in ecu_cfg.get("read_dids", []):
             if stop_event and stop_event.is_set():
                 result["aborted"] = True
-                result["dtc_note"] = "Vom Nutzer gestoppt"
+                result["dtc_note"] = _t("Vom Nutzer gestoppt")
                 return result
             did_norm = str(item.get("did", "")).upper().strip()
             svc = str(item.get("service", "1A" if ecu_proto == "gmlan" else "22")).upper().strip()
@@ -956,7 +956,7 @@ def run_ecu_probe(
             result["dids"].append({
                 "did": f"{svc} {did_norm}",
                 "name": item.get("name", did_norm),
-                "value": demo_vals.get(did_norm, "Demo-Wert OK"),
+                "value": demo_vals.get(did_norm, _t("Demo-Wert OK")),
                 "ok": True,
             })
         dtc_cmd = str(ecu_cfg.get("uds_dtc_cmd", "")).strip()
@@ -967,8 +967,8 @@ def run_ecu_probe(
                 if level != "read_only":
                     raise PermissionError(f"Plugin-Befehl '{check_cmd}' blockiert ({level}: {reason}).")
         has_dtc_cfg = bool(dtc_cmd or gmlan_dtc)
-        result["dtcs"] = [{"code": "P0171:00", "status": "Pending (Demo)"}] if has_dtc_cfg else []
-        result["dtc_note"] = "1 Diagnose-Eintrag (Simulation)" if has_dtc_cfg else "Nur Identifikation"
+        result["dtcs"] = [{"code": "P0171:00", "status": _t("Pending (Demo)")}] if has_dtc_cfg else []
+        result["dtc_note"] = _t("1 Diagnose-Eintrag (Simulation)") if has_dtc_cfg else _t("Nur Identifikation")
         return result
 
     active_router = router or BusRouter(transport)
@@ -981,7 +981,7 @@ def run_ecu_probe(
         for item in ecu_cfg.get("read_dids", []):
             if stop_event and stop_event.is_set():
                 result["aborted"] = True
-                result["dtc_note"] = "Vom Nutzer gestoppt"
+                result["dtc_note"] = _t("Vom Nutzer gestoppt")
                 return result
 
             svc_str = str(item.get("service", "1A" if ecu_proto == "gmlan" else "22")).strip().upper()
@@ -1000,7 +1000,7 @@ def run_ecu_probe(
             req_sid = int(svc_str, 16)
             ok, payload, msg = decode_iso14229_or_gmlan_payload(raw, req_sid, did_bytes)
 
-            if not ok and msg == "Keine gültigen Steuergeräte-Daten":
+            if not ok and msg == _t("Keine gültigen Steuergeräte-Daten"):
                 no_answer_streak += 1
             else:
                 no_answer_streak = 0
@@ -1014,12 +1014,12 @@ def run_ecu_probe(
 
             if ecu_cfg.get("optional", False) and no_answer_streak >= 2 and not any(d["ok"] for d in result["dids"]):
                 result["unreachable"] = True
-                result["dtc_note"] = "Steuergerät nicht verbaut oder über diesen Bus nicht erreichbar"
+                result["dtc_note"] = _t("Steuergerät nicht verbaut oder über diesen Bus nicht erreichbar")
                 return result
 
         if stop_event and stop_event.is_set():
             result["aborted"] = True
-            result["dtc_note"] = "Vom Nutzer gestoppt"
+            result["dtc_note"] = _t("Vom Nutzer gestoppt")
             return result
 
         dtc_cmd = str(ecu_cfg.get("uds_dtc_cmd", "")).strip()
@@ -1039,11 +1039,11 @@ def run_ecu_probe(
                 if msg != "OK":
                     result["dtc_note"] = msg
                 elif cnt == 0:
-                    result["dtc_note"] = "Keine UDS-Fehlercodes"
+                    result["dtc_note"] = _t("Keine UDS-Fehlercodes")
                 elif cnt == 1:
-                    result["dtc_note"] = "1 UDS-Eintrag"
+                    result["dtc_note"] = _t("1 UDS-Eintrag")
                 else:
-                    result["dtc_note"] = f"{cnt} UDS-Einträge"
+                    result["dtc_note"] = _t("{0} UDS-Einträge", cnt)
             else:
                 result["dtc_note"] = msg
 
@@ -1058,9 +1058,9 @@ def run_ecu_probe(
                         existing_codes.add(gd["code"])
                 cnt = len(result["dtcs"])
                 if cnt == 0 and not result["dtc_note"]:
-                    result["dtc_note"] = "Keine GMLAN-Fehlercodes"
+                    result["dtc_note"] = _t("Keine GMLAN-Fehlercodes")
                 elif cnt > 0:
-                    result["dtc_note"] = f"{cnt} Diagnose-Eintrag/Einträge"
+                    result["dtc_note"] = _t("{0} Diagnose-Eintrag/Einträge", cnt)
             elif not result["dtc_note"]:
                 result["dtc_note"] = g_msg
     finally:
@@ -1114,9 +1114,9 @@ def scan_ecu_presence(
             key = str(ent.get("key", ""))
             addr = str(ent.get("addr", "")).upper()
             if addr.startswith("714"):
-                statuses[key] = {"status": "unreachable", "detail": "Keine Antwort (Simulation)"}
+                statuses[key] = {"status": "unreachable", "detail": _t("Keine Antwort (Simulation)")}
             else:
-                statuses[key] = {"status": "reachable", "detail": "Erreichbar (Demo)"}
+                statuses[key] = {"status": "reachable", "detail": _t("Erreichbar (Demo)")}
                 reachable_count += 1
         return {
             "gateway_detected": False,
@@ -1163,16 +1163,16 @@ def scan_ecu_presence(
                 try:
                     raw = _send_verified_read_cmd(transport, "01 00", logger=logger)
                     if _is_alive_bus_response(raw):
-                        statuses[key] = {"status": "reachable", "detail": "Erreichbar (OBD-II / 7E0)"}
+                        statuses[key] = {"status": "reachable", "detail": _t("Erreichbar (OBD-II / 7E0)")}
                         reachable_count += 1
                     else:
-                        statuses[key] = {"status": "unreachable", "detail": "Keine Antwort auf 01 00"}
+                        statuses[key] = {"status": "unreachable", "detail": _t("Keine Antwort auf 01 00")}
                 except Exception as exc:
                     statuses[key] = {"status": "unreachable", "detail": str(exc)}
                 continue
 
             if not ecus:
-                statuses[key] = {"status": "reachable" if ent.get("dtcs") else "unreachable", "detail": "Scan-Eintrag"}
+                statuses[key] = {"status": "reachable" if ent.get("dtcs") else "unreachable", "detail": _t("Scan-Eintrag")}
                 if ent.get("dtcs"):
                     reachable_count += 1
                 continue
@@ -1199,10 +1199,10 @@ def scan_ecu_presence(
                 active_router.restore_default_bus(changed, default_sp=default_proto)
 
             if alive:
-                statuses[key] = {"status": "reachable", "detail": f"Erreichbar ({ecu_cfg.get('tx_id', 'CAN')})"}
+                statuses[key] = {"status": "reachable", "detail": _t("Erreichbar ({0})", ecu_cfg.get("tx_id", "CAN"))}
                 reachable_count += 1
             else:
-                statuses[key] = {"status": "unreachable", "detail": "Keine Antwort (nicht verbaut / anderer Bus)"}
+                statuses[key] = {"status": "unreachable", "detail": _t("Keine Antwort (nicht verbaut / anderer Bus)")}
     finally:
         try:
             transport.send_uds("AT ST 32")  # Standard-Timeout (~200 ms) wiederherstellen
