@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- BlueOBD symbolic icon (libadwaita recolors via alpha channel) -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width="10" d="M 8 104 H 34 V 24 H 50 A 17 17 0 0 1 50 60 H 54 A 20 20 0 0 1 54 104 H 100"/>
+    <path stroke-width="7" d="M 109.8 29.1 A 11 11 0 0 0 100.9 20.2"/>
+    <path stroke-width="7" d="M 117.7 27.7 A 19 19 0 0 0 102.3 12.3"/>
+  </g>
+</svg>
