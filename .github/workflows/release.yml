@@ -26,7 +26,7 @@ jobs:
         run: sudo flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
 
       - name: Install GNOME runtime & SDK
-        run: sudo flatpak install --non-interactive --or-update flathub org.gnome.Platform/x86_64/51 org.gnome.Sdk/x86_64/51
+        run: sudo flatpak install -y --or-update flathub org.gnome.Platform/x86_64/51 org.gnome.Sdk/x86_64/51
 
       - name: Build Flatpak
         run: sudo flatpak-builder --force-clean --repo=.flatpak-repo .flatpak-build-dir org.blueobd.BlueOBD.yml
