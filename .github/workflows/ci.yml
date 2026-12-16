@@ -1,22 +1,25 @@
-name: ZenOBD CI
+name: BlueOBD CI
 
 on:
   push:
     branches: ["main", "master"]
     paths:
-      - "zenobd/**"
+      - "blueobd/**"
       - ".github/workflows/ci.yml"
   pull_request:
     paths:
-      - "zenobd/**"
+      - "blueobd/**"
       - ".github/workflows/ci.yml"
+
+permissions:
+  contents: read
 
 jobs:
   test-and-lint:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: zenobd
+        working-directory: blueobd
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -27,4 +30,4 @@ jobs:
       - name: Run unit tests
         run: python3 -m unittest discover -s tests -v
       - name: Run plugin schema & fixture replay lint
-        run: python3 tools/zenobd_lint.py --replay tests/fixtures
+        run: python3 tools/blueobd_lint.py --replay tests/fixtures

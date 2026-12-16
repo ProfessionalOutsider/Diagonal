@@ -5,14 +5,12 @@ coverage/
 .DS_Store
 *.log
 .env*
-!.env.example
-public/assets/aistudio/
 __pycache__/
 *.pyc
-zenobd/dist/
-zenobd/.flatpak-builder/
-zenobd/.flatpak-build-dir/
-zenobd/.flatpak-repo/
-zenobd/build-dir/
-zenobd/site/
+blueobd/dist/
+blueobd/.flatpak-builder/
+blueobd/.flatpak-build-dir/
+blueobd/.flatpak-repo/
+blueobd/build-dir/
+blueobd/site/
 

@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "id": "builtin.vag_hs_can_scan",
+  "name": "VAG / Seat Multi-ECU Scan (HS-CAN, Read-Only)",
+  "version": "1.0.0",
+  "author": "BlueOBD",
+  "description": "Prüft risikolos Motor, Getriebe, ABS/ESP und Kombiinstrument über UDS (22 F1xx & 19 02 0D), sofern direkt am HS-CAN erreichbar.",
+  "wmi": ["VSS", "WVW", "WAU", "TMB"],
+  "required_bus": "hs_can",
+  "protocol": "uds",
+  "safety": "read_only",
+  "ecus": [
+    {
+      "id": "vag_ecm",
+      "name": "01 – Motorelektronik (7E0)",
+      "tx_id": "7E0",
+      "rx_id": "7E8",
+      "read_dids": [
+        { "did": "F1 90", "name": "FIN / VIN", "type": "ascii" },
+        { "did": "F1 87", "name": "VAG Teilenummer", "type": "ascii" },
+        { "did": "F1 89", "name": "Softwarestand", "type": "ascii" },
+        { "did": "F1 97", "name": "Motorkennung / System", "type": "ascii" },
+        { "did": "F1 A2", "name": "ASAM / ODX-Datensatz", "type": "ascii" }
+      ],
+      "uds_dtc_cmd": "19 02 0D"
+    },
+    {
+      "id": "vag_tcm",
+      "name": "02 – Getriebeelektronik (7E1)",
+      "tx_id": "7E1",
+      "rx_id": "7E9",
+      "optional": true,
+      "read_dids": [
+        { "did": "F1 87", "name": "VAG Teilenummer", "type": "ascii" },
+        { "did": "F1 89", "name": "Softwarestand", "type": "ascii" },
+        { "did": "F1 97", "name": "Systembezeichnung", "type": "ascii" }
+      ],
+      "uds_dtc_cmd": "19 02 0D"
+    },
+    {
+      "id": "vag_abs",
+      "name": "03 – Bremsenelektronik / ABS (713)",
+      "tx_id": "713",
+      "rx_id": "77D",
+      "optional": true,
+      "read_dids": [
+        { "did": "F1 87", "name": "VAG Teilenummer", "type": "ascii" },
+        { "did": "F1 89", "name": "Softwarestand", "type": "ascii" },
+        { "did": "F1 97", "name": "Systembezeichnung", "type": "ascii" }
+      ],
+      "uds_dtc_cmd": "19 02 0D"
+    },
+    {
+      "id": "vag_ipc",
+      "name": "17 – Schalttafeleinsatz / Kombi (714)",
+      "tx_id": "714",
+      "rx_id": "77E",
+      "optional": true,
+      "read_dids": [
+        { "did": "F1 87", "name": "VAG Teilenummer", "type": "ascii" },
+        { "did": "F1 89", "name": "Softwarestand", "type": "ascii" },
+        { "did": "F1 97", "name": "Systembezeichnung", "type": "ascii" }
+      ],
+      "uds_dtc_cmd": "19 02 0D"
+    }
+  ]
+}
