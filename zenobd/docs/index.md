@@ -1,0 +1,23 @@
+# ZenOBD
+
+**Freie, 100 % offline nutzbare Fahrzeugdiagnose für Linux** (`GPL-3.0-or-later`) auf Basis von **GTK4 / Libadwaita**.
+
+ZenOBD spricht klassische **ELM327 / STN / vLinker / OBDLink**-Adapter über **Bluetooth (RFCOMM)**, **USB-Seriell** und **WiFi TCP** an — ohne Cloud, ohne Telemetrie und im sicheren Standardmodus **„Nur lesend“**.
+
+---
+
+## Überblick (v1.0.0)
+
+- **Universelles OBD-II-Dashboard:** Live-PIDs, Bereitschaftstests (Readiness), Fehlerspeicher lesen/löschen und Freeze-Frame-Daten.
+- **CSV-Messfahrten & PDF-Berichte:** Live-Aufzeichnung, ruhiges Fadenkreuz-Overlay mit Daueranzeige und Ein/Aus-Schalter, Zeitachsen-Umschalter (`s` / `min`) und A4-PDF-Export.
+- **Erweiterbar durch externe Plugins:** ZenOBD `v1.0.0` wird bewusst **ohne eigene Fahrzeug-Plugins** ausgeliefert. Fahrzeugspezifische Steuergeräte-Definitionen lassen sich separat als JSON oder ZIP importieren und vorab prüfen.
+- **Datenschutz eingebaut:** Lokales Sitzungsarchiv mit wählbarer Aufbewahrung und automatische FIN-/MAC-Schwärzung beim Log-Export.
+
+!!! warning "Hinweis zur Nutzung"
+    ZenOBD ist ein experimentelles Open-Source-Diagnosewerkzeug. Der Standardmodus ist **Nur lesend**. Jegliche Anwendung am Fahrzeug erfolgt auf eigene Verantwortung.
+
+## Weiterführende Seiten
+
+- [Installation & Adapter-Einrichtung](installation.md)
+- [Sicherheitskonzept (Fail-Closed)](sicherheit.md)
+- [Eigene Diagnose-Plugins erstellen](plugins.md)
