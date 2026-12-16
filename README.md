@@ -45,6 +45,10 @@ cd blueobd
 flatpak run org.blueobd.BlueOBD
 ```
 
+### Automated Flatpak Releases
+
+Pushing a version tag (e.g. `git tag v1.0.0 && git push origin v1.0.0`) triggers [`.github/workflows/release.yml`](.github/workflows/release.yml): it builds the Flatpak on GitHub Actions and opens a **draft release** with the installable `blueobd-<version>.flatpak` bundle attached. The build can also be started manually via **Actions → Flatpak Release → Run workflow**.
+
 ### Run Tests & Plugin Linter
 
 ```bash
