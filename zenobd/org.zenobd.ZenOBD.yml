@@ -1,0 +1,31 @@
+app-id: org.zenobd.ZenOBD
+runtime: org.gnome.Platform
+runtime-version: "49"
+sdk: org.gnome.Sdk
+command: zenobd
+finish-args:
+  - --share=network            # Erforderlich für WiFi/TCP-Adapter (Bluetooth nutzt --allow=bluetooth)
+  - --allow=bluetooth
+  - --device=all               # Für serielle USB-Adapter (/dev/ttyUSB*, /dev/ttyACM*)
+  - --system-talk-name=org.bluez
+  - --socket=wayland
+  - --socket=fallback-x11
+modules:
+  - name: zenobd
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/bin
+      - cp -r src/* /app/bin/
+      - chmod +x /app/bin/main.py
+      - |
+        cat > /app/bin/zenobd << 'EOF'
+        #!/bin/sh
+        exec python3 /app/bin/main.py "$@"
+        EOF
+      - chmod +x /app/bin/zenobd
+      - install -Dm644 org.zenobd.ZenOBD.desktop /app/share/applications/org.zenobd.ZenOBD.desktop
+      - install -Dm644 icons/org.zenobd.ZenOBD.png /app/share/icons/hicolor/512x512/apps/org.zenobd.ZenOBD.png
+      - install -Dm644 org.zenobd.ZenOBD.metainfo.xml /app/share/metainfo/org.zenobd.ZenOBD.metainfo.xml
+    sources:
+      - type: dir
+        path: .
