@@ -90,7 +90,16 @@ from utils.settings_store import SettingsStore
 from utils.units import convert_value_and_unit
 from utils.vin import is_valid_vin_format, normalize_vin
 
+from ui.win_connection import ConnectionMixin
+from ui.win_ecu import EcuMixin
+from ui.win_faults import FaultsMixin
+from ui.win_live import LiveDataMixin
+from ui.win_log import LogMixin
+from ui.win_shell import ShellMixin
 from ui.win_shared import APP_CSS, BAUD_OPTIONS, MAX_RECORDED_SAMPLES, _esc
+from ui.win_vehicle import VehicleMixin
+
+
 class BlueOBDWindow(
     ShellMixin,
     ConnectionMixin,
