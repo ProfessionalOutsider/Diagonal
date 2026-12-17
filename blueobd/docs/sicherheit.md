@@ -25,7 +25,7 @@ Die Flatpak-Sandbox ist so knapp wie möglich gehalten; zwei Berechtigungen sind
 | `--share=network` | WiFi/TCP-Adapter (ELM327-WLAN, vLinker). Bluetooth selbst nutzt `--allow=bluetooth` + `--system-talk-name=org.bluez` und braucht kein Netzwerk. |
 | `--device=all` | Serielle USB-Adapter (`/dev/ttyUSB*`, `/dev/ttyACM*`). |
 
-Weder die App noch ein Plugin kann damit auf Fahrzeugdaten im Internet zugreifen: BlueOBD arbeitet ausschließlich lokal, es gibt keine Telemetrie und keine Update-Server. Wer nur Bluetooth nutzt, kann die beiden Zeilen in `org.blueobd.BlueOBD.yml` vor dem Bauen entfernen — Bluetooth und die Demo-Modi funktionieren dann vollständig.
+Weder die App noch ein Plugin kann damit auf Fahrzeugdaten im Internet zugreifen: BlueOBD arbeitet ausschließlich lokal, es gibt keine Telemetrie und keine Update-Server. Wer nur Bluetooth nutzt, kann die beiden Zeilen in `io.github.ProfessionalOutsider.BlueOBD.yml` vor dem Bauen entfernen — Bluetooth und die Demo-Modi funktionieren dann vollständig.
 
 ## Datenschutz & Anonymisierung
 

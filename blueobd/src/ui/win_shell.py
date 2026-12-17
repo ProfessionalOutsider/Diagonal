@@ -530,7 +530,7 @@ class ShellMixin:
 
             application_name="BlueOBD",
 
-            application_icon="org.blueobd.BlueOBD",
+            application_icon="io.github.ProfessionalOutsider.BlueOBD",
 
             version=APP_VERSION,
 
