@@ -6,6 +6,7 @@ import json
 import os
 import re
 import stat
+import symtable
 import sys
 import tempfile
 import threading
@@ -1406,7 +1407,7 @@ class FreezeHygieneAndSignatureTests(unittest.TestCase):
 
     def test_release_readiness_csv_crosshair_and_clean_ui(self):
         from protocol.plugin_loader import APP_VERSION
-        self.assertEqual(APP_VERSION, "1.0.1")
+        self.assertEqual(APP_VERSION, "1.0.2")
         self.assertFalse(os.path.exists(os.path.join(ROOT_DIR, "plugins_pack")))
         self.assertTrue(os.path.isfile(os.path.join(ROOT_DIR, ".github", "workflows", "ci.yml")))
         self.assertTrue(os.path.isfile(os.path.join(ROOT_DIR, ".github", "workflows", "docs.yml")))
@@ -1562,6 +1563,34 @@ class FreezeHygieneAndSignatureTests(unittest.TestCase):
                                 defined,
                                 f"Basisklasse {base.id!r} in {p} ist weder importiert noch definiert",
                             )
+
+    def test_module_global_references_resolve(self):
+        builtin_names = set(dir(builtins))
+        for dirpath, dirnames, filenames in os.walk(SRC_DIR):
+            dirnames[:] = [d for d in dirnames if d != "__pycache__"]
+            for fn in filenames:
+                if not fn.endswith(".py"):
+                    continue
+                p = os.path.join(dirpath, fn)
+                with open(p, "r", encoding="utf-8") as f:
+                    table = symtable.symtable(f.read(), p, "exec")
+                defined = {s.get_name() for s in table.get_symbols() if s.is_assigned() or s.is_imported()}
+
+                def check(child):
+                    for sym in child.get_symbols():
+                        name = sym.get_name()
+                        if (
+                            sym.is_global()
+                            and not (sym.is_assigned() or sym.is_imported())
+                            and name not in defined
+                            and name not in builtin_names
+                        ):
+                            self.fail(f"Globaler Name {name!r} wird in {p} ({child.get_name()}) verwendet, aber im Modul nicht definiert")
+                    for grandchild in child.get_children():
+                        check(grandchild)
+
+                for child in table.get_children():
+                    check(child)
 
     def test_flatpak_manifest_assets_and_build_script(self):
         yml_path = os.path.join(ROOT_DIR, "org.blueobd.BlueOBD.yml")
