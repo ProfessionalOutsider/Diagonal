@@ -1,5 +1,6 @@
 import time
 import ast
+import builtins
 import datetime
 import json
 import os
@@ -1528,6 +1529,39 @@ class FreezeHygieneAndSignatureTests(unittest.TestCase):
             else:
                 os.environ["LC_ALL"] = old_lc
             set_language("de")
+
+    def test_ui_class_bases_are_imported_or_defined(self):
+        for dirpath, dirnames, filenames in os.walk(SRC_DIR):
+            dirnames[:] = [d for d in dirnames if d != "__pycache__"]
+            for fn in filenames:
+                if not fn.endswith(".py"):
+                    continue
+                p = os.path.join(dirpath, fn)
+                with open(p, "r", encoding="utf-8") as f:
+                    tree = ast.parse(f.read(), filename=p)
+                defined = set()
+                for node in tree.body:
+                    if isinstance(node, (ast.Import, ast.ImportFrom)):
+                        for alias in node.names:
+                            defined.add((alias.asname or alias.name).split(".")[0])
+                    elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                        defined.add(node.name)
+                    elif isinstance(node, ast.Assign):
+                        for t_node in node.targets:
+                            if isinstance(t_node, ast.Name):
+                                defined.add(t_node.id)
+                    elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+                        defined.add(node.target.id)
+                for node in tree.body:
+                    if not isinstance(node, ast.ClassDef):
+                        continue
+                    for base in node.bases:
+                        if isinstance(base, ast.Name) and not hasattr(builtins, base.id):
+                            self.assertIn(
+                                base.id,
+                                defined,
+                                f"Basisklasse {base.id!r} in {p} ist weder importiert noch definiert",
+                            )
 
     def test_flatpak_manifest_assets_and_build_script(self):
         yml_path = os.path.join(ROOT_DIR, "org.blueobd.BlueOBD.yml")
