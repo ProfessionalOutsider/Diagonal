@@ -1407,7 +1407,7 @@ class FreezeHygieneAndSignatureTests(unittest.TestCase):
 
     def test_release_readiness_csv_crosshair_and_clean_ui(self):
         from protocol.plugin_loader import APP_VERSION
-        self.assertEqual(APP_VERSION, "1.0.2")
+        self.assertEqual(APP_VERSION, "1.0.3")
         self.assertFalse(os.path.exists(os.path.join(ROOT_DIR, "plugins_pack")))
         self.assertTrue(os.path.isfile(os.path.join(ROOT_DIR, ".github", "workflows", "ci.yml")))
         self.assertTrue(os.path.isfile(os.path.join(ROOT_DIR, ".github", "workflows", "docs.yml")))
@@ -1591,6 +1591,28 @@ class FreezeHygieneAndSignatureTests(unittest.TestCase):
 
                 for child in table.get_children():
                     check(child)
+
+    def test_instance_methods_have_self_parameter(self):
+        for dirpath, dirnames, filenames in os.walk(SRC_DIR):
+            dirnames[:] = [d for d in dirnames if d != "__pycache__"]
+            for fn in filenames:
+                if not fn.endswith(".py"):
+                    continue
+                p = os.path.join(dirpath, fn)
+                with open(p, "r", encoding="utf-8") as f:
+                    tree = ast.parse(f.read(), filename=p)
+                for cls in [n for n in tree.body if isinstance(n, ast.ClassDef)]:
+                    for sub in cls.body:
+                        if not isinstance(sub, ast.FunctionDef):
+                            continue
+                        if any(isinstance(d, ast.Name) and d.id in ("staticmethod", "classmethod") for d in sub.decorator_list):
+                            continue
+                        first = sub.args.args[0].arg if sub.args.args else None
+                        self.assertEqual(
+                            first,
+                            "self",
+                            f"Methode {cls.name}.{sub.name} in {p} hat {first!r} statt 'self' als ersten Parameter",
+                        )
 
     def test_flatpak_manifest_assets_and_build_script(self):
         yml_path = os.path.join(ROOT_DIR, "org.blueobd.BlueOBD.yml")

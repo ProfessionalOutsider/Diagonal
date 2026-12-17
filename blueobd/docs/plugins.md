@@ -1,6 +1,6 @@
 # Eigene Plugins erstellen
 
-BlueOBD `v1.0.2` enthält absichtlich **keine vorinstallierten Fahrzeug-Plugins**. Spezifische Steuergeräte-Definitionen (erweiterte DIDs, eigene DTC-Kommandos, freigegebene Stellgliedtests) werden als **JSON-Dateien** oder **ZIP-Pakete** separat gepflegt und in der App importiert.
+BlueOBD `v1.0.3` enthält absichtlich **keine vorinstallierten Fahrzeug-Plugins**. Spezifische Steuergeräte-Definitionen (erweiterte DIDs, eigene DTC-Kommandos, freigegebene Stellgliedtests) werden als **JSON-Dateien** oder **ZIP-Pakete** separat gepflegt und in der App importiert.
 
 ---
 

@@ -104,7 +104,7 @@ class ShellMixin:
             display.get_clipboard().set(text)
 
             self._toast(notice)
-    def _make_ampel_item(initial_text: str):
+    def _make_ampel_item(self, initial_text: str):
 
         dot = Gtk.Box(valign=Gtk.Align.CENTER)
 
@@ -115,7 +115,7 @@ class ShellMixin:
         lbl = Gtk.Label(label=initial_text, css_classes=["caption"])
 
         return dot, lbl
-    def _set_ampel_dot(dot: Gtk.Box, state: str):
+    def _set_ampel_dot(self, dot: Gtk.Box, state: str):
 
         for cls in ("ampel-idle", "ampel-green", "ampel-amber", "ampel-red"):
 
@@ -372,7 +372,7 @@ class ShellMixin:
             app.set_accels_for_action("win.save-job", ["<Ctrl>s"])
 
             app.set_accels_for_action("win.open-csv", ["<Ctrl>o"])
-    def _apply_theme_setting(theme_code: str):
+    def _apply_theme_setting(self, theme_code: str):
 
         mgr = Adw.StyleManager.get_default()
 
