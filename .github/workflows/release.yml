@@ -27,7 +27,7 @@ jobs:
         uses: flatpak/flatpak-github-actions/flatpak-builder@v6
         with:
           bundle: blueobd.flatpak
-          manifest-path: blueobd/org.blueobd.BlueOBD.yml
+          manifest-path: blueobd/io.github.ProfessionalOutsider.BlueOBD.yml
           repository-url: https://flathub.org/repo/flathub.flatpakrepo
           upload-artifact: false
 

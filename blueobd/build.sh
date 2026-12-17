@@ -22,9 +22,9 @@ flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flath
 
 flatpak-builder --user --install --force-clean \
   --install-deps-from=flathub \
-  --repo="$REPO_DIR" "$BUILD_DIR" org.blueobd.BlueOBD.yml
+  --repo="$REPO_DIR" "$BUILD_DIR" io.github.ProfessionalOutsider.BlueOBD.yml
 
-flatpak build-bundle "$REPO_DIR" "$OUT_DIR/blueobd.flatpak" org.blueobd.BlueOBD \
+flatpak build-bundle "$REPO_DIR" "$OUT_DIR/blueobd.flatpak" io.github.ProfessionalOutsider.BlueOBD \
   --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo
 
 echo "Fertig! Exportiert nach: $OUT_DIR/blueobd.flatpak"

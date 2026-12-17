@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="blueobd/icons/org.blueobd.BlueOBD.png" alt="BlueOBD logo" width="128"/>
+  <img src="blueobd/icons/io.github.ProfessionalOutsider.BlueOBD.png" alt="BlueOBD logo" width="128"/>
   <h1>BlueOBD – Offline Vehicle Diagnostics for Linux</h1>
 </div>
 
@@ -45,7 +45,7 @@ blueobd/                  # Complete BlueOBD v1.0.0 application source, Flatpak 
 ```bash
 cd blueobd
 ./build.sh
-flatpak run org.blueobd.BlueOBD
+flatpak run io.github.ProfessionalOutsider.BlueOBD
 ```
 
 ### Automated Flatpak Releases
