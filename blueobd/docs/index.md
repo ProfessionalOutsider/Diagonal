@@ -6,12 +6,12 @@ BlueOBD spricht klassische **ELM327 / STN / vLinker / OBDLink**-Adapter über **
 
 ---
 
-## Überblick (v1.0.1)
+## Überblick (v1.0.2)
 
 - **Zweisprachig (Deutsch & Englisch):** Automatische Spracherkennung über die Linux-Systemsprache (`LC_ALL`/`LANG`), umschaltbar in den Einstellungen (*wird beim nächsten Start aktiv*).
 - **Universelles OBD-II-Dashboard:** Live-PIDs, Bereitschaftstests (Readiness), Fehlerspeicher lesen/löschen und Freeze-Frame-Daten.
 - **CSV-Messfahrten & PDF-Berichte:** Live-Aufzeichnung, ruhiges Fadenkreuz-Overlay mit Daueranzeige und Ein/Aus-Schalter, Zeitachsen-Umschalter (`s` / `min`) und A4-PDF-Export.
-- **Erweiterbar durch externe Plugins:** BlueOBD `v1.0.1` wird bewusst **ohne eigene Fahrzeug-Plugins** ausgeliefert. Fahrzeugspezifische Steuergeräte-Definitionen lassen sich separat als JSON oder ZIP importieren und mit `tools/blueobd_lint.py` vorab prüfen.
+- **Erweiterbar durch externe Plugins:** BlueOBD `v1.0.2` wird bewusst **ohne eigene Fahrzeug-Plugins** ausgeliefert. Fahrzeugspezifische Steuergeräte-Definitionen lassen sich separat als JSON oder ZIP importieren und mit `tools/blueobd_lint.py` vorab prüfen.
 - **Datenschutz eingebaut:** Lokales Sitzungsarchiv mit wählbarer Aufbewahrung und automatische FIN-/MAC-Schwärzung beim Log-Export.
 
 !!! warning "Hinweis zur Nutzung (Still in Work & KI-gestützte Entwicklung)"

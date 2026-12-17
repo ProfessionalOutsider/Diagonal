@@ -1,5 +1,7 @@
 import re
 
+from gi.repository import GLib
+
 MAX_RECORDED_SAMPLES = 50000
 BAUD_OPTIONS = ["38400", "115200", "500000", "9600"]
 
