@@ -11,7 +11,7 @@ Schreibende Diagnosen können im ungünstigsten Fall Steuergeräte sperren oder 
 | **Standardmodus** | Beim Start ist immer **Nur lesend** aktiv — alle aktiven Befehle und Stellgliedtests sind gesperrt. |
 | **Gesperrte Dienste** | Sicherheitskritische UDS-Dienste (`27` SecurityAccess, `34`–`38` Upload/Download, `3D` WriteMemoryByAddress) und `AT`/`ST`-Manipulationen aus Plugins werden hart blockiert. |
 | **Kritische Routinen** | UDS-Routinen nach dem Muster `31 xx FF xx` werden pauschal verworfen. |
-| **Codierung (`v1.0.0`)** | Schreibbefehle (`2E` / `3B`) sind im Release `1.0.0` sowohl im Plugin-Runner als auch im Rohbefehl-Terminal deaktiviert. |
+| **Codierung (`v1.0.1`)** | Schreibbefehle (`2E` / `3B`) sind im Release `1.0.1` sowohl im Plugin-Runner als auch im Rohbefehl-Terminal deaktiviert. |
 | **Stellglied-Freigabe** | Vor jeder aktiven Aktion prüft BlueOBD **live** vom Fahrzeug: verifizierte FIN stimmt überein, Bordnetzspannung liegt im grünen Bereich (keine Schätzung) und Geschwindigkeit ist exakt `0 km/h`. |
 | **Sauberer Abbruch** | Während einer Haltezeit gibt die Engine das Transport-Lock frei; ein `finally`-Block setzt die Sitzung (`TesterPresent` / Standard-Session) danach immer zurück. |
 | **Dateisystem & Export** | Transport-Befehle erlauben nur ASCII ohne Steuerzeichen (`< 0x20` / `0x7F`); Exporte (PDF, CSV, Logs) und Plugin-Löschungen blockieren Symlinks und Pfadausbrüche. |

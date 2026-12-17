@@ -1,4 +1,7 @@
-# BlueOBD – Offline Vehicle Diagnostics for Linux
+<div align="center">
+  <img src="blueobd/icons/org.blueobd.BlueOBD.png" alt="BlueOBD logo" width="128"/>
+  <h1>BlueOBD – Offline Vehicle Diagnostics for Linux</h1>
+</div>
 
 > **Status: Beta**  
 > This repository is being prepared for its first public beta release. GitHub Actions (automated CI tests) and the live GitHub Pages documentation will go active once the repository is switched to **Public**.
