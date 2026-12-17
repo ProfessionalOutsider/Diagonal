@@ -1404,9 +1404,9 @@ class FreezeHygieneAndSignatureTests(unittest.TestCase):
         self.assertIn("ABS (TX 243 / RX 643)", rep_txt)
         self.assertIn("1A 90 (FIN): W0L00000000000000", rep_txt)
 
-    def test_release_100_readiness_csv_crosshair_and_clean_ui(self):
+    def test_release_readiness_csv_crosshair_and_clean_ui(self):
         from protocol.plugin_loader import APP_VERSION
-        self.assertEqual(APP_VERSION, "1.0.0")
+        self.assertEqual(APP_VERSION, "1.0.1")
         self.assertFalse(os.path.exists(os.path.join(ROOT_DIR, "plugins_pack")))
         self.assertTrue(os.path.isfile(os.path.join(ROOT_DIR, ".github", "workflows", "ci.yml")))
         self.assertTrue(os.path.isfile(os.path.join(ROOT_DIR, ".github", "workflows", "docs.yml")))
