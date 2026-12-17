@@ -626,7 +626,7 @@ class VehicleMixin:
         if self.connected_target is None:
 
             self.view_stack.set_visible_child_name("connection")
-    def _make_vehicle_fingerprint(info: dict) -> str:
+    def _make_vehicle_fingerprint(self, info: dict) -> str:
 
         vin_raw = normalize_vin(str(info.get("vin", "")).replace("(DEMO)", ""))
 
