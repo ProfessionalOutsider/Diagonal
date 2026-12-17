@@ -8,12 +8,12 @@ Im geklonten Repository reicht ein Aufruf:
 ./build.sh
 ```
 
-Das Skript baut das Paket über `org.blueobd.BlueOBD.yml`, installiert es für den aktuellen Benutzer und exportiert zusätzlich ein Bundle nach `./dist/blueobd.flatpak` (optional `./build.sh /ziel/ordner`).
+Das Skript baut das Paket über `io.github.ProfessionalOutsider.BlueOBD.yml`, installiert es für den aktuellen Benutzer und exportiert zusätzlich ein Bundle nach `./dist/blueobd.flatpak` (optional `./build.sh /ziel/ordner`).
 
 Starten:
 
 ```bash
-flatpak run org.blueobd.BlueOBD
+flatpak run io.github.ProfessionalOutsider.BlueOBD
 ```
 
 ---

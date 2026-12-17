@@ -550,7 +550,7 @@ class TrustModelAndVehicleMatchingTests(unittest.TestCase):
         for bad_css in ("12px", "12.5px", "#1a4a9a", "#1b5e2a", "#7a4a00", "#962218", "#8a5300"):
             self.assertNotIn(bad_css, win_txt)
 
-        yml_txt = open(os.path.join(ROOT_DIR, "org.blueobd.BlueOBD.yml"), "r", encoding="utf-8").read()
+        yml_txt = open(os.path.join(ROOT_DIR, "io.github.ProfessionalOutsider.BlueOBD.yml"), "r", encoding="utf-8").read()
         self.assertNotIn("Erforderlich für AF_BLUETOOTH", yml_txt)
 
     def test_repo_wide_no_real_vins_or_personal_traces(self):
@@ -1018,7 +1018,7 @@ class FreezeHygieneAndSignatureTests(unittest.TestCase):
                 for tok in forbidden:
                     self.assertNotIn(tok, txt, f"Verbotenes Muster {tok!r} in {p}")
 
-        yml_path = os.path.join(ROOT_DIR, "org.blueobd.BlueOBD.yml")
+        yml_path = os.path.join(ROOT_DIR, "io.github.ProfessionalOutsider.BlueOBD.yml")
         with open(yml_path, "r", encoding="utf-8") as fy:
             yml_txt = fy.read()
         self.assertNotIn("org.freedesktop.Flatpak", yml_txt)
@@ -1357,7 +1357,7 @@ class FreezeHygieneAndSignatureTests(unittest.TestCase):
         self.assertIn("Gespeichert", res["dtcs"][0]["status"])
 
     def test_bluetooth_gio_scan_and_no_dbus_dependency(self):
-        yml_txt = open(os.path.join(ROOT_DIR, "org.blueobd.BlueOBD.yml"), "r", encoding="utf-8").read()
+        yml_txt = open(os.path.join(ROOT_DIR, "io.github.ProfessionalOutsider.BlueOBD.yml"), "r", encoding="utf-8").read()
         self.assertNotIn("dbus-python", yml_txt)
         bt_txt = open(os.path.join(SRC_DIR, "transport", "bluetooth_rfcomm.py"), "r", encoding="utf-8").read()
         self.assertNotIn("import dbus", bt_txt)
@@ -1615,20 +1615,20 @@ class FreezeHygieneAndSignatureTests(unittest.TestCase):
                         )
 
     def test_flatpak_manifest_assets_and_build_script(self):
-        yml_path = os.path.join(ROOT_DIR, "org.blueobd.BlueOBD.yml")
+        yml_path = os.path.join(ROOT_DIR, "io.github.ProfessionalOutsider.BlueOBD.yml")
         yml_txt = open(yml_path, "r", encoding="utf-8").read()
         for req_file in (
-            "org.blueobd.BlueOBD.desktop",
-            "org.blueobd.BlueOBD.metainfo.xml",
-            os.path.join("icons", "org.blueobd.BlueOBD.png"),
+            "io.github.ProfessionalOutsider.BlueOBD.desktop",
+            "io.github.ProfessionalOutsider.BlueOBD.metainfo.xml",
+            os.path.join("icons", "io.github.ProfessionalOutsider.BlueOBD.png"),
             "build.sh",
         ):
             abs_p = os.path.join(ROOT_DIR, req_file)
             self.assertTrue(os.path.isfile(abs_p), f"Flatpak-Asset fehlt: {req_file}")
 
-        png_hdr = open(os.path.join(ROOT_DIR, "icons", "org.blueobd.BlueOBD.png"), "rb").read(8)
+        png_hdr = open(os.path.join(ROOT_DIR, "icons", "io.github.ProfessionalOutsider.BlueOBD.png"), "rb").read(8)
         self.assertEqual(png_hdr, b"\x89PNG\r\n\x1a\n")
-        self.assertIn("org.blueobd.BlueOBD.desktop", yml_txt)
+        self.assertIn("io.github.ProfessionalOutsider.BlueOBD.desktop", yml_txt)
 
         build_txt = open(os.path.join(ROOT_DIR, "build.sh"), "r", encoding="utf-8").read()
         self.assertNotIn("--repo=build-dir/repo build-dir", build_txt)
