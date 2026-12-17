@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>org.blueobd.BlueOBD</id>
+  <id>io.github.ProfessionalOutsider.BlueOBD</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
   <name>BlueOBD</name>
@@ -17,7 +17,7 @@
       über Bluetooth RFCOMM, USB-Seriell und WiFi TCP – konsequent offline und mit sicherem Nur-lesend-Standard.
     </p>
   </description>
-  <launchable type="desktop-id">org.blueobd.BlueOBD.desktop</launchable>
+  <launchable type="desktop-id">io.github.ProfessionalOutsider.BlueOBD.desktop</launchable>
   <url type="homepage">https://github.com/ProfessionalOutsider/BlueOBD</url>
   <url type="documentation">https://professionaloutsider.github.io/BlueOBD/</url>
   <url type="bugtracker">https://github.com/ProfessionalOutsider/BlueOBD/issues</url>

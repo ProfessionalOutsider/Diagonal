@@ -9,7 +9,7 @@ from ui.window import BlueOBDWindow
 
 class BlueOBDApp(Adw.Application):
     def __init__(self):
-        super().__init__(application_id="org.blueobd.BlueOBD")
+        super().__init__(application_id="io.github.ProfessionalOutsider.BlueOBD")
 
     def do_activate(self):
         win = BlueOBDWindow(self)

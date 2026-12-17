@@ -29,7 +29,7 @@
 Run installed Flatpak:
 
 ```bash
-flatpak run org.blueobd.BlueOBD
+flatpak run io.github.ProfessionalOutsider.BlueOBD
 ```
 
 ## Run Tests & Plugin Linter
