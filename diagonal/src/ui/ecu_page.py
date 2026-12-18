@@ -5,6 +5,8 @@ gi.require_version("Adw", "1")
 from gi.repository import Gtk, Adw, GLib, Pango
 
 from protocol.ecu_catalog import (
+    FILTER_ALL,
+    FILTER_AUTO,
     build_merged_ecu_catalog,
     compute_entry_status_meta,
 )
@@ -24,6 +26,29 @@ def _esc(text) -> str:
     return GLib.markup_escape_text(str(text) if text is not None else "")
 
 
+def _part_numbers(vehicle_info: dict) -> list[str]:
+    raw = vehicle_info.get("part_numbers") or vehicle_info.get("part_number") or []
+    if isinstance(raw, str):
+        raw = [raw]
+    if not isinstance(raw, list):
+        return []
+    return [str(item).strip() for item in raw if str(item).strip()]
+
+
+def _vehicle_match(plugin_data: dict, vehicle_info: dict) -> tuple[str, str]:
+    vin = str(vehicle_info.get("vin") or "").strip()
+    if (
+        not vin
+        or "Unbekannt" in vin
+        or "Nicht verfügbar" in vin
+        or "(demo)" in vin.lower()
+    ):
+        return "match", ""
+    return match_plugin_to_vehicle(
+        plugin_data, vin, part_numbers=_part_numbers(vehicle_info)
+    )
+
+
 TAB_SAFETY_COLORS = {
     "info": "green",
     "dtc": "green",
@@ -32,10 +57,6 @@ TAB_SAFETY_COLORS = {
     "basic_setting": "amber",
     "coding": "red",
 }
-
-FILTER_AUTO = "__auto__"
-FILTER_ALL = "__all__"
-
 
 class EcuDiagnosticsPage(Gtk.Box):
     """
@@ -441,6 +462,7 @@ class EcuDiagnosticsPage(Gtk.Box):
             probe_results_by_key=self.probe_results_by_key,
             connected=self.connected,
             filter_mode=self._brand_filter_code,
+            part_numbers=_part_numbers(self.vehicle_info),
         )
         self.vin_filter_lbl.set_text(filter_label)
         self.ecu_entries = entries
@@ -528,17 +550,13 @@ class EcuDiagnosticsPage(Gtk.Box):
             if pid not in seen_pid:
                 seen_pid.add(pid)
                 plugins.append(p)
-        vin_now = str(self.vehicle_info.get("vin") or "").strip()
         for p in plugins[:2]:
             an = p.get("_analysis") or analyze_plugin_safety(p)
             trust = p.get("_trust_level") or get_plugin_trust_level(p)
             t_lbl = TRUST_LABELS.get(trust, ("Community", ""))[0]
             c_cls = {"green": "ecu-chip-green", "yellow": "ecu-chip-amber", "red": "ecu-chip-red"}.get(an["color"], "ecu-chip-blue")
-            if vin_now and _t("Unbekannt") not in vin_now and _t("Nicht verfügbar") not in vin_now:
-                m_status, _m_reason = match_plugin_to_vehicle(p, vin_now)
-                m_tag = _t(" • ⚠️ Abgleich unklar") if m_status == "unclear" else (_t(" • ❌ Abweichung") if m_status == "mismatch" else "")
-            else:
-                m_tag = ""
+            m_status, _m_reason = _vehicle_match(p, self.vehicle_info)
+            m_tag = _t(" • ⚠️ Abgleich unklar") if m_status == "unclear" else (_t(" • ❌ Abweichung") if m_status == "mismatch" else "")
             chip = Gtk.Label(label=_t('Plugin: {0} • {1}{2}', p.get('name', ''), t_lbl, m_tag), css_classes=["ecu-chip", c_cls])
             chip.set_ellipsize(Pango.EllipsizeMode.END)
             self.chips_box.append(chip)
@@ -692,12 +710,17 @@ class EcuDiagnosticsPage(Gtk.Box):
             ))
             return
 
-        matched: list[tuple[dict, dict, str]] = []
+        matched: list[tuple[dict, dict, str, dict]] = []
         hidden_experimental = 0
+        hidden_mismatch = 0
         seen_acts: set[tuple[str, str]] = set()
         for idx, p in enumerate(ent["plugins"]):
             ecu_cfg = ent["ecus"][idx] if idx < len(ent["ecus"]) else (ent["ecus"][0] if ent["ecus"] else {"name": ent["name"], "protocol": "uds"})
             trust = p.get("_trust_level") or get_plugin_trust_level(p)
+            match_status, _match_reason = _vehicle_match(p, self.vehicle_info)
+            if match_status != "match":
+                hidden_mismatch += 1
+                continue
             combined_acts = list(p.get("actions") or []) + list(ecu_cfg.get("actions") or [])
             for act in combined_acts:
                 if isinstance(act, dict) and str(act.get("type", "")).lower() in action_types:
@@ -707,14 +730,15 @@ class EcuDiagnosticsPage(Gtk.Box):
                     akey = (str(act.get("name", "")), str(act.get("cmd", act.get("routine_id", ""))))
                     if akey not in seen_acts:
                         seen_acts.add(akey)
-                        matched.append((ecu_cfg, act, trust))
+                        matched.append((ecu_cfg, act, trust, p))
 
         if not matched:
-            desc = (
-                _t('{0} experimentelle Aktion(en) ausgeblendet — aktivierbar unter Einstellungen → Design, Einheiten & Entwickler → Entwickleroptionen („Experimentelle Stellglied-Plugins anzeigen“).', hidden_experimental)
-                if hidden_experimental
-                else _t("Installierte Plugins definieren für dieses Steuergerät aktuell keine aktiven Routinen.")
-            )
+            if hidden_mismatch:
+                desc = _t("Aktion(en) mit abweichendem oder ungeklärtem Fahrzeugabgleich wurden ausgeblendet.")
+            elif hidden_experimental:
+                desc = _t('{0} experimentelle Aktion(en) ausgeblendet — aktivierbar unter Einstellungen → Design, Einheiten & Entwickler → Entwickleroptionen („Experimentelle Stellglied-Plugins anzeigen“).', hidden_experimental)
+            else:
+                desc = _t("Installierte Plugins definieren für dieses Steuergerät aktuell keine aktiven Routinen.")
             box.append(Adw.StatusPage(
                 icon_name="security-high-symbolic",
                 title=_t('Keine {0}-Befehle geladen', title),
@@ -727,7 +751,7 @@ class EcuDiagnosticsPage(Gtk.Box):
             title=_t('{0} (mit Schutzprüfung)', title),
             description=_t('Prüft verifizierte FIN, Spannung (≥ 11,8 V) und Stillstand (0 km/h).{0}', ro_hint),
         )
-        for ecu_cfg, act, trust in matched:
+        for ecu_cfg, act, trust, plugin in matched:
             pre = act.get("preconditions", [_t("0 km/h"), _t("Zündung EIN"), _t("≥ 11,8 V")])
             t_prefix = _t("⚠️ [Experimentell] ") if trust == "experimental" else ""
             row = Adw.ActionRow(
@@ -736,7 +760,7 @@ class EcuDiagnosticsPage(Gtk.Box):
             )
             chk_btn = Gtk.Button(label=_t("Prüfen & Vorbereiten"), valign=Gtk.Align.CENTER, css_classes=["pill"])
             chk_btn.set_sensitive(self.connected and not self.read_only_mode)
-            chk_btn.connect("clicked", lambda _b, e={"key": ent["key"], "ecu": ecu_cfg}, a=act: self.on_prepare_action_cb(e, a))
+            chk_btn.connect("clicked", lambda _b, e={"key": ent["key"], "ecu": ecu_cfg, "plugin": plugin}, a=act: self.on_prepare_action_cb(e, a))
             row.add_suffix(chk_btn)
             grp.add(row)
         box.append(grp)

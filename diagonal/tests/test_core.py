@@ -1639,5 +1639,201 @@ class FreezeHygieneAndSignatureTests(unittest.TestCase):
         self.assertIn("AI", readme_txt)
 
 
+class SafetyReviewRegressionTests(unittest.TestCase):
+    def test_vehicle_match_is_enforced_in_catalog_probe_and_action(self):
+        from protocol.ecu_catalog import FILTER_ALL, FILTER_AUTO, build_merged_ecu_catalog, merge_ecu_probe_config
+        from protocol.plugin_loader import run_ecu_probe
+        from protocol.actuator_engine import execute_actuator_action, prepare_action_execution
+
+        passat_vin = "WVWZZZ3CZ8P654321"
+        golf_vin = "WVWZZZ1KZ8W123456"
+        plugin = {
+            "schema_version": 1,
+            "id": "vag.golf5.ecm",
+            "name": "Golf 5 ECM",
+            "wmi": ["WVW"],
+            "vehicle_match": {"model_codes": ["1K"]},
+            "ecus": [{
+                "name": "Motor",
+                "tx_id": "7E0",
+                "rx_id": "7E8",
+                "read_dids": [{"did": "F1 90"}],
+                "actions": [{"type": "actuator_test", "cmd": "2F F0 20 03 01", "stop_cmd": "2F F0 20 00"}],
+            }],
+        }
+        auto_entries, _ = build_merged_ecu_catalog([plugin], vehicle_info={"vin": passat_vin}, filter_mode=FILTER_AUTO)
+        self.assertFalse(any(plugin["id"] in [p.get("id") for p in e["plugins"]] for e in auto_entries))
+        all_entries, _ = build_merged_ecu_catalog([plugin], vehicle_info={"vin": passat_vin}, filter_mode=FILTER_ALL)
+        self.assertTrue(any(plugin["id"] in [p.get("id") for p in e["plugins"]] for e in all_entries))
+
+        ent = {"plugins": [plugin], "ecus": plugin["ecus"], "plugin": plugin}
+        self.assertEqual(merge_ecu_probe_config(ent, vin=passat_vin), (None, None))
+        tr = _StubTransport()
+        with self.assertRaises(PermissionError):
+            run_ecu_probe(tr, plugin["ecus"][0], plugin_cfg=plugin, vehicle_vin=passat_vin)
+        self.assertEqual(tr.sent, [])
+
+        action = plugin["ecus"][0]["actions"][0]
+        mismatch = prepare_action_execution(
+            None, plugin["ecus"][0], action,
+            expected_vin=passat_vin, vin_verified=True, read_only_mode=False,
+            plugin_cfg=plugin,
+        )
+        self.assertFalse(mismatch["ok"])
+        match = prepare_action_execution(
+            None, plugin["ecus"][0], action,
+            is_demo=True, expected_vin=golf_vin, vin_verified=True, read_only_mode=False,
+            plugin_cfg=plugin,
+        )
+        self.assertTrue(match["ok"], match)
+
+        tr = _StubTransport({
+            "AT RV": "12.6V",
+            "01 0D": "41 0D 00",
+            "22 F1 90": _hex_ascii_vin_response(golf_vin),
+            "2F F0 20 03 01": "6F F0 20 03 01",
+            "2F F0 20 00": "6F F0 20 00",
+        })
+        executed = execute_actuator_action(
+            tr, plugin["ecus"][0], action,
+            expected_vin=golf_vin, vin_verified=True, read_only_mode=False,
+            plugin_cfg=plugin,
+        )
+        self.assertTrue(executed["ok"], executed)
+
+    def test_strict_safety_response_parsing(self):
+        from protocol.actuator_engine import _extract_speed_kmh, _extract_voltage_v
+
+        for raw, expected in (("12.6V", 12.6), ("12.6 V", 12.6)):
+            self.assertEqual(_extract_voltage_v(_StubTransport({"AT RV": raw})), expected)
+        for raw in ("ERROR 12", "ELM327 v1.5", "327", "12.6V OK", "NO DATA"):
+            self.assertIsNone(_extract_voltage_v(_StubTransport({"AT RV": raw})), raw)
+
+        valid_speeds = (
+            ("41 0D 00", 0),
+            ("7E8 03 41 0D 1E", 30),
+            ("7E803410D1E", 30),
+            ("7E8 41 0D 00", 0),
+            ("18DAF110 03 41 0D 00", 0),
+            ("03410D1E", 30),
+            ("0:41 0D 1E", 30),
+        )
+        for raw, expected in valid_speeds:
+            self.assertEqual(_extract_speed_kmh(_StubTransport({"01 0D": raw})), expected, raw)
+        for raw in ("ERROR 41 0D 00", "62 F1 90 41 0D 00", "41 0D 00 99", "NO DATA", "41 0D 00\n41 0D 1E", "41 0D 00\n62 F1 90 41 0D 00"):
+            self.assertIsNone(_extract_speed_kmh(_StubTransport({"01 0D": raw})), raw)
+
+    def test_missing_stop_is_blocked_unless_explicitly_allowed(self):
+        from protocol.actuator_engine import execute_actuator_action, prepare_action_execution
+
+        vin = "VSSZZZ3RZ9X000001"
+        action = {"type": "actuator_test", "cmd": "2F F0 10 03 01", "duration_s": 0.3}
+        tr = _StubTransport()
+        result = execute_actuator_action(
+            tr, {}, action,
+            expected_vin=vin, vin_verified=True, read_only_mode=False,
+        )
+        self.assertFalse(result["ok"])
+        self.assertEqual(tr.sent, [])
+        allowed = prepare_action_execution(
+            None, {}, dict(action, allow_without_stop=True),
+            is_demo=True, expected_vin=vin, vin_verified=True, read_only_mode=False,
+        )
+        self.assertTrue(allowed["ok"], allowed)
+
+    def test_state_change_safety_guard(self):
+        from protocol.actuator_engine import check_state_change_safety
+
+        vin = "VSSZZZ3RZ9X000001"
+        ecu = {"tx_id": "7E0", "rx_id": "7E8", "protocol": "uds"}
+        ok, _info = check_state_change_safety(None, vin, True, True)
+        self.assertFalse(ok)
+        ok, _info = check_state_change_safety(None, vin, False, False)
+        self.assertFalse(ok)
+        tr = _StubTransport({
+            "AT RV": "12.6V",
+            "01 0D": "41 0D 00",
+            "22 F1 90": _hex_ascii_vin_response(vin),
+        })
+        ok, info = check_state_change_safety(
+            tr, vin, True, False, ecu_cfg=ecu,
+        )
+        self.assertTrue(ok, info)
+        self.assertEqual(info["speed_kmh"], 0)
+        self.assertEqual(info["volt_v"], 12.6)
+
+    def test_privacy_redacts_vin_with_letter_serial(self):
+        vin = "VSSZZZ3RZ9XABCDEF"
+        hex_vin = " ".join(f"{ord(c):02X}" for c in vin)
+        samples = (
+            f"=== Diagonal Diagnose-Log ===\nNote: {vin}\n",
+            f"=== Diagonal Diagnose-Log ===\n[RX  ] 62 F1 90 {hex_vin}\n",
+        )
+        for raw in samples:
+            red, stats = anonymize_log_text(raw)
+            self.assertNotIn(vin, red)
+            self.assertNotIn(hex_vin, red)
+            self.assertGreaterEqual(stats["vins"] + stats["hex_vins"], 1)
+        with self.assertRaises(PrivacyLeakError):
+            verify_no_vin_leak(samples[0])
+
+    def test_transport_response_limits_and_deadline(self):
+        from transport.bluetooth_rfcomm import MAX_RESPONSE_BYTES, BluetoothRFCOMM, TransportDisconnectedError
+        from transport.transports import WifiTCPTransport
+
+        class FakeSocket:
+            def __init__(self, chunks=None, slow=False):
+                self.chunks = list(chunks or [])
+                self.slow = slow
+                self.closed = False
+
+            def settimeout(self, _timeout):
+                pass
+
+            def recv(self, _size):
+                if self.slow:
+                    time.sleep(0.002)
+                    return b"x"
+                return self.chunks.pop(0) if self.chunks else b""
+
+            def shutdown(self, _how):
+                pass
+
+            def close(self):
+                self.closed = True
+
+        for transport, method in (
+            (BluetoothRFCOMM(), "_read_response"),
+            (WifiTCPTransport(), "_raw_read_until_prompt"),
+        ):
+            sock = FakeSocket([b"A" * (MAX_RESPONSE_BYTES + 1)])
+            transport.sock = sock
+            transport.is_connected = True
+            with self.assertRaises(TransportDisconnectedError):
+                getattr(transport, method)(timeout=0.1)
+            self.assertTrue(sock.closed)
+
+        bt = BluetoothRFCOMM()
+        bt.sock = FakeSocket(slow=True)
+        bt.is_connected = True
+        self.assertEqual(bt._read_response(timeout=0.005), "")
+        self.assertTrue(bt.last_timed_out)
+
+    def test_ui_safety_guards_are_wired(self):
+        def read(rel):
+            with open(os.path.join(SRC_DIR, rel), "r", encoding="utf-8") as fh:
+                return fh.read()
+
+        ecu_text = read("ui/win_ecu.py")
+        self.assertIn("plugin_cfg=plugin", ecu_text)
+        self.assertIn("self._stop_live_silently()", ecu_text)
+        live_text = read("ui/win_live.py")
+        self.assertIn("if self._plugin_running:", live_text)
+        self.assertIn("not self._plugin_running", live_text)
+        self.assertIn("prepare_action_execution(", read("ui/win_log.py"))
+        self.assertIn("check_state_change_safety(", read("ui/win_faults.py"))
+        self.assertIn("ohne Auto-Reset", read("ui/session_dialogs.py"))
+
+
 if __name__ == "__main__":
     unittest.main()

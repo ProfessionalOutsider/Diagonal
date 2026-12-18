@@ -667,6 +667,9 @@ class LiveDataMixin:
 
         with self.io_lock:
 
+            if self._plugin_running:
+                return None
+
             self.bt.polling_context = True
 
             try:
@@ -686,7 +689,7 @@ class LiveDataMixin:
         return val
     def _live_loop(self, session_gen: int):
 
-        while self.live_running and self.obd and self._live_session_gen == session_gen:
+        while self.live_running and self.obd and not self._plugin_running and self._live_session_gen == session_gen:
 
             tiles = list(self.active_tiles)
 
@@ -708,7 +711,7 @@ class LiveDataMixin:
 
             for tile in tiles:
 
-                if not self.live_running or not self.obd or self._live_session_gen != session_gen:
+                if not self.live_running or not self.obd or self._plugin_running or self._live_session_gen != session_gen:
 
                     break
 
