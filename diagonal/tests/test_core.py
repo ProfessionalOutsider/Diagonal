@@ -1467,6 +1467,11 @@ class FreezeHygieneAndSignatureTests(unittest.TestCase):
         self.assertIn("Wird beim nächsten Start für die gesamte Oberfläche aktiv.", pref_txt)
         self.assertTrue(os.path.isfile(os.path.join(SRC_DIR, "i18n", "en.json")))
 
+        with open(os.path.join(SRC_DIR, "ui", "session_dialogs.py"), "r", encoding="utf-8") as f:
+            dialog_txt = f.read()
+        self.assertNotIn("Support-Anfragen", dialog_txt)
+        self.assertIn("Community-Feedback", dialog_txt)
+
         with open(os.path.join(SRC_DIR, "ui", "ecu_page.py"), "r", encoding="utf-8") as f:
             ecu_txt = f.read()
         self.assertIn('k != "coding" or CODING_ENABLED_FOR_FREEZE', ecu_txt)
