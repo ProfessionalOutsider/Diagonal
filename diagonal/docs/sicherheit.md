@@ -12,8 +12,8 @@ Schreibende Diagnosen können im ungünstigsten Fall Steuergeräte sperren oder 
 | **Gesperrte Dienste** | Sicherheitskritische UDS-Dienste (`27` SecurityAccess, `34`–`38` Upload/Download, `3D` WriteMemoryByAddress) und `AT`/`ST`-Manipulationen aus Plugins werden hart blockiert. |
 | **Kritische Routinen** | UDS-Routinen nach dem Muster `31 xx FF xx` werden pauschal verworfen. |
 | **Codierung (`v1.0.3`)** | Schreibbefehle (`2E` / `3B`) sind im Release `1.0.3` sowohl im Plugin-Runner als auch im Rohbefehl-Terminal deaktiviert. |
-| **Stellglied-Freigabe** | Vor jeder aktiven Aktion prüft Diagonal **live** vom Fahrzeug: verifizierte FIN stimmt überein, Bordnetzspannung liegt im grünen Bereich (keine Schätzung) und Geschwindigkeit ist exakt `0 km/h`. |
-| **Sauberer Abbruch** | Während einer Haltezeit gibt die Engine das Transport-Lock frei; ein `finally`-Block setzt die Sitzung (`TesterPresent` / Standard-Session) danach immer zurück. |
+| **Stellglied-Freigabe** | Vor jeder aktiven Aktion prüft Diagonal **live** vom Fahrzeug: verifizierte FIN und Plugin-Fahrzeugabgleich stimmen überein, Bordnetzspannung liegt im grünen Bereich (keine Schätzung) und Geschwindigkeit ist exakt `0 km/h`. Interaktive Rohbefehle sind gesperrt; DTC-Löschen durchläuft dieselbe Prüfung. |
+| **Sauberer Abbruch** | Für Stellglied-/Routinenaktionen ist ein `stop_cmd` erforderlich, sofern nicht ausdrücklich `allow_without_stop` gesetzt ist. Ein `finally`-Block sendet den Reset und setzt die Sitzung (`TesterPresent` / Standard-Session) danach zurück. |
 | **Dateisystem & Export** | Transport-Befehle erlauben nur ASCII ohne Steuerzeichen (`< 0x20` / `0x7F`); Exporte (PDF, CSV, Logs) und Plugin-Löschungen blockieren Symlinks und Pfadausbrüche. |
 
 ## Flatpak-Sandbox & Berechtigungen

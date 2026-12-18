@@ -308,7 +308,8 @@ def show_action_prep_dialog(parent, ecu_cfg: dict, act: dict, prep: dict, on_run
     btn_row.append(cancel_btn)
 
     if can_run:
-        run_btn = Gtk.Button(label=_t("Jetzt ausführen (mit Auto-Reset)"), css_classes=["pill", "suggested-action"])
+        run_label = _t("Jetzt ausführen (mit Auto-Reset)") if act.get("stop_cmd") else _t("Jetzt ausführen (ohne Auto-Reset)")
+        run_btn = Gtk.Button(label=run_label, css_classes=["pill", "suggested-action"])
 
         def _do_run(_b):
             dlg.close()

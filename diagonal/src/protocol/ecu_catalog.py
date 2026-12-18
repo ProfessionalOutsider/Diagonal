@@ -1,7 +1,7 @@
 from __future__ import annotations
 from utils.i18n import _t
 
-from protocol.plugin_loader import plugin_brand_label, plugin_matches_vin
+from protocol.plugin_loader import match_plugin_to_vehicle, plugin_brand_label, plugin_matches_vin
 
 FILTER_AUTO = "__AUTO__"
 FILTER_ALL = "__ALL__"
@@ -43,6 +43,7 @@ def build_merged_ecu_catalog(
     probe_results_by_key: dict | None = None,
     connected: bool = False,
     filter_mode: str = FILTER_AUTO,
+    part_numbers: list[str] | None = None,
 ) -> tuple[list[dict], str]:
     """
     Erstellt die deduplizierte Steuergeräte-Liste ohne GTK-Abhängigkeit.
@@ -55,7 +56,20 @@ def build_merged_ecu_catalog(
     probe_map = dict(probe_results_by_key or {})
 
     vin = str(vinfo.get("vin") or "").strip()
-    has_real_vin = bool(vin and "Unbekannt" not in vin and "Nicht verfügbar" not in vin)
+    has_real_vin = bool(
+        vin
+        and "Unbekannt" not in vin
+        and "Nicht verfügbar" not in vin
+        and "(demo)" not in vin.lower()
+    )
+
+    def _match_status(plugin_data: dict) -> str | None:
+        if not has_real_vin:
+            return None
+        status, _reason = match_plugin_to_vehicle(
+            plugin_data, vin, part_numbers=part_numbers
+        )
+        return status
 
     if filter_mode == FILTER_AUTO:
         if has_real_vin:
@@ -101,18 +115,21 @@ def build_merged_ecu_catalog(
         })
 
     def _plugin_sort_key(p: dict):
-        matched, specific = plugin_matches_vin(p, vin if has_real_vin else "")
-        return (0 if (matched and specific) else (1 if not specific else 2), plugin_brand_label(p), str(p.get("name", "")))
+        if has_real_vin:
+            rank = {"match": 0, "unclear": 1, "mismatch": 2}[_match_status(p)]
+            return (rank, plugin_brand_label(p), str(p.get("name", "")))
+        _matched, specific = plugin_matches_vin(p, "")
+        return (1 if not specific else 2, plugin_brand_label(p), str(p.get("name", "")))
 
     by_addr: dict[str, dict] = {}
     for p in sorted(plugins, key=_plugin_sort_key):
-        matched, specific = plugin_matches_vin(p, vin if has_real_vin else "")
+        _matched, specific = plugin_matches_vin(p, vin if has_real_vin else "")
         brand_lbl = plugin_brand_label(p)
 
         if filter_mode == FILTER_ALL:
             include = True
         elif filter_mode == FILTER_AUTO:
-            include = (matched or (not specific)) if has_real_vin else (not specific)
+            include = _match_status(p) == "match" if has_real_vin else (not specific)
         else:
             include = (brand_lbl == filter_mode) or (not specific)
 
@@ -150,8 +167,11 @@ def build_merged_ecu_catalog(
 
     if ecm_entry["plugins"]:
         def _pair_rank(pair):
-            m, sp = plugin_matches_vin(pair[0], vin if has_real_vin else "")
-            return (0 if (m and sp) else (1 if not sp else 2), str(pair[0].get("name", "")))
+            if has_real_vin:
+                rank = {"match": 0, "unclear": 1, "mismatch": 2}[_match_status(pair[0] or {})]
+                return (rank, str((pair[0] or {}).get("name", "")))
+            _m, sp = plugin_matches_vin(pair[0], "")
+            return (1 if not sp else 2, str(pair[0].get("name", "")))
 
         paired = sorted(zip(ecm_entry["plugins"], ecm_entry["ecus"]), key=_pair_rank)
         ecm_entry["plugins"] = [a for a, _b in paired]
@@ -175,6 +195,7 @@ def merge_ecu_probe_config(
     explicit_plugin: dict | None = None,
     explicit_ecu: dict | None = None,
     vin: str = "",
+    part_numbers: list[str] | None = None,
 ) -> tuple[dict | None, dict | None]:
     """
     Führt alle read_dids sowie uds_dtc_cmd/gmlan_dtc_cmd über mehrere Plugins derselben ECU-Adresse zusammen.
@@ -187,11 +208,23 @@ def merge_ecu_probe_config(
         return plugin, explicit_ecu
 
     pairs = [(plugins_list[i] if i < len(plugins_list) else plugin, ec) for i, ec in enumerate(ecus_list)]
-    if vin:
-        pairs.sort(key=lambda pair: (
-            0 if all(plugin_matches_vin(pair[0] or {}, vin))
-            else (1 if plugin_matches_vin(pair[0] or {}, vin)[0] else 2)
-        ))
+    has_match_vin = bool(
+        vin
+        and "Unbekannt" not in vin
+        and "Nicht verfügbar" not in vin
+        and "(demo)" not in vin.lower()
+    )
+    if has_match_vin:
+        matched_pairs = []
+        for pair in pairs:
+            status, _reason = match_plugin_to_vehicle(
+                pair[0] or {}, vin, part_numbers=part_numbers
+            )
+            if status == "match":
+                matched_pairs.append(pair)
+        if not matched_pairs:
+            return None, None
+        pairs = matched_pairs
 
     best_plugin, best_ecu = pairs[0]
     if len(pairs) == 1:

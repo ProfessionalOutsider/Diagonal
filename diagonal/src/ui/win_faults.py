@@ -30,6 +30,7 @@ from protocol.pid_defs import (
 from protocol.plugin_loader import (
     APP_VERSION,
     CODING_ENABLED_FOR_FREEZE,
+    check_state_change_safety,
     delete_user_plugin,
     execute_actuator_action,
     inspect_plugin_file,
@@ -540,6 +541,19 @@ class FaultsMixin:
         try:
 
             with self.io_lock:
+
+                exp_vin, vin_ver = self._current_verified_vin()
+                safety_ok, safety_info = check_state_change_safety(
+                    self.bt,
+                    exp_vin,
+                    vin_ver,
+                    self.read_only_mode,
+                    volt_min=max(11.8, float(self.app_settings.get("volt_warn_v", 11.8))),
+                    volt_offset_v=float(self.app_settings.get("volt_offset_v", 0.0)),
+                    is_demo=self.is_demo_mode,
+                )
+                if not safety_ok:
+                    raise PermissionError(safety_info.get("reason", _t("Fehlercodes löschen ist nicht freigegeben.")))
 
                 ok = clear_obd_dtcs(self.bt, is_demo=self.is_demo_mode)
 

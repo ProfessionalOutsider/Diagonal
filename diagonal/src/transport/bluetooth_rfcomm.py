@@ -3,6 +3,9 @@ import socket
 import time
 
 
+MAX_RESPONSE_BYTES = 64 * 1024
+
+
 class TransportDisconnectedError(RuntimeError):
     """Wird ausgelöst, wenn die physische Verbindung zum Adapter abreißt."""
 
@@ -117,16 +120,30 @@ class BluetoothRFCOMM:
     def _read_response(self, timeout=2.0):
         if not self.sock:
             raise TransportDisconnectedError("Bluetooth-Socket geschlossen.")
-        self.sock.settimeout(timeout)
         self.last_timed_out = False
         buf = b""
+        deadline = time.monotonic() + timeout
         try:
             while b">" not in buf:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    self.last_timed_out = True
+                    self.consecutive_timeouts += 1
+                    if self.consecutive_timeouts >= self.MAX_CONSECUTIVE_TIMEOUTS:
+                        self.close()
+                        raise TransportDisconnectedError(
+                            "Adapter antwortet nicht mehr (wiederholter Timeout)."
+                        )
+                    return ""
+                self.sock.settimeout(remaining)
                 chunk = self.sock.recv(1024)
                 if not chunk:
                     self.close()
                     raise TransportDisconnectedError("Verbindung vom Dongle getrennt (RFCOMM EOF).")
                 buf += chunk
+                if len(buf) > MAX_RESPONSE_BYTES:
+                    self.close()
+                    raise TransportDisconnectedError("Adapterantwort überschreitet das Größenlimit.")
             self.consecutive_timeouts = 0
         except socket.timeout:
             self.last_timed_out = True

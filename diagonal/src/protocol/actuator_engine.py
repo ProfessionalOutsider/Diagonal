@@ -8,21 +8,40 @@ from utils.i18n import _t
 from utils.vin import is_valid_vin_format, normalize_vin
 
 
+_SPEED_RESPONSE_RE = re.compile(
+    r"^(?:(?:7E[8-F])|(?:18DA[0-9A-F]{4}))?(?:03)?410D([0-9A-F]{2})$"
+)
+
+
 def _extract_voltage_v(transport, volt_offset_v: float = 0.0) -> float | None:
-    raw = transport.send_uds("AT RV")
-    m = re.search(r"([0-9]+(?:\.[0-9]+)?)", str(raw or ""))
+    raw = str(transport.send_uds("AT RV") or "").strip()
+    m = re.fullmatch(r"([0-9]+(?:\.[0-9]+)?)\s*V?", raw, flags=re.IGNORECASE)
     if not m:
         return None
-    return round(float(m.group(1)) + float(volt_offset_v), 2)
+    voltage = float(m.group(1))
+    if not 0 < voltage <= 100:
+        return None
+    voltage += float(volt_offset_v)
+    if not 0 < voltage <= 100:
+        return None
+    return round(voltage, 2)
 
 
 def _extract_speed_kmh(transport) -> int | None:
-    raw = transport.send_uds("01 0D")
-    compact = re.sub(r"[^0-9A-F]", "", str(raw or "").upper())
-    idx = compact.find("410D")
-    if idx != -1 and len(compact) >= idx + 6:
-        return int(compact[idx + 4 : idx + 6], 16)
-    return None
+    raw = str(transport.send_uds("01 0D") or "").upper()
+    if any(err in raw for err in ("NO DATA", "ERROR", "UNABLE", "STOPPED", "SEARCHING", "BUFFER", "?", "7F01", "7F 01", "BUS INIT", "INIT")):
+        return None
+    speeds = []
+    for ln in re.split(r"[\r\n|]+", raw):
+        ln = re.sub(r"^\s*(?:0|00)\s*:\s*", "", ln.strip())
+        if not ln or ln.upper() == "OK":
+            continue
+        compact = re.sub(r"[^0-9A-F]", "", ln)
+        m = _SPEED_RESPONSE_RE.fullmatch(compact)
+        if not m:
+            return None
+        speeds.append(int(m.group(1), 16))
+    return speeds[0] if len(speeds) == 1 else None
 
 
 def _read_live_vin_fail_closed(transport, ecu_cfg: dict) -> str:
@@ -137,6 +156,34 @@ def _check_live_safety_preconditions(
     return True, {"volt_v": volt_v, "speed_kmh": speed_kmh, "live_vin": live_vin}
 
 
+def check_state_change_safety(
+    transport,
+    expected_vin: str | None,
+    vin_verified: bool,
+    read_only_mode: bool,
+    volt_min: float = 11.8,
+    volt_offset_v: float = 0.0,
+    is_demo: bool = False,
+    ecu_cfg: dict | None = None,
+) -> tuple[bool, dict]:
+    if read_only_mode:
+        return False, {
+            "ok": False,
+            "reason": _t("Sicherheitsmodus 'Nur lesend' ist aktiv — Schreib-/Stellgliedfunktionen sind blockiert."),
+        }
+    exp_vin_clean = normalize_vin(expected_vin)
+    if not vin_verified or not is_valid_vin_format(exp_vin_clean):
+        return False, {
+            "ok": False,
+            "reason": _t("Fahrzeug-FIN ist nicht verifiziert (Fail-Closed). Manuell eingegebene oder fehlende FIN schaltet keine Stellglieder/Schreibfunktionen frei."),
+        }
+    if is_demo:
+        return True, {"ok": True, "volt_v": 13.9, "speed_kmh": 0, "live_vin": exp_vin_clean}
+    return _check_live_safety_preconditions(
+        transport, ecu_cfg or {}, volt_min, volt_offset_v, exp_vin_clean
+    )
+
+
 def prepare_action_execution(
     transport,
     ecu_cfg: dict,
@@ -147,6 +194,8 @@ def prepare_action_execution(
     expected_vin: str | None = None,
     vin_verified: bool = False,
     read_only_mode: bool = True,
+    plugin_cfg: dict | None = None,
+    part_numbers: list[str] | None = None,
 ) -> dict:
     """
     Fail-Closed-Vorprüfung für Stellgliedtests, Grundeinstellungen & Codierungen:
@@ -184,13 +233,43 @@ def prepare_action_execution(
             "reason": _t("Codierung (2E/3B) ist in diesem Feature-Freeze deaktiviert, bis Backup, Rücklesen und 1-Klick-Wiederherstellung am Fahrzeug verifiziert sind."),
         }
 
-    exp_vin_clean = normalize_vin(expected_vin)
-    if not vin_verified or not is_valid_vin_format(exp_vin_clean):
+    stop_cmd = str((action_cfg or {}).get("stop_cmd", "")).strip().upper()
+    if stop_cmd:
+        s_lvl, _s_sid, s_reason = classify_command_hex(stop_cmd)
+        if s_lvl != "interactive":
+            return {"ok": False, "reason": _t("Rücksetzbefehl nicht freigegeben: {0}", s_reason)}
+    elif level == "interactive" and (action_cfg or {}).get("allow_without_stop") is not True:
         return {
             "ok": False,
-            "reason": _t("Fahrzeug-FIN ist nicht verifiziert (Fail-Closed). Manuell eingegebene oder fehlende FIN schaltet keine Stellglieder/Schreibfunktionen frei."),
+            "reason": _t("Für Stellglied-/Routinenaktionen ist ein Rücksetzbefehl erforderlich. Nur bei ausdrücklich geprüften Ausnahmen kann 'allow_without_stop' gesetzt werden."),
         }
 
+    if plugin_cfg is not None and not is_demo:
+        from protocol.plugin_loader import match_plugin_to_vehicle
+
+        match_status, match_reason = match_plugin_to_vehicle(
+            plugin_cfg, normalize_vin(expected_vin), part_numbers=part_numbers
+        )
+        if match_status != "match":
+            return {
+                "ok": False,
+                "reason": _t("Plugin-Fahrzeugabgleich nicht bestanden ({0}): {1}", match_status, match_reason),
+            }
+
+    safety_ok, live_info = check_state_change_safety(
+        transport,
+        expected_vin,
+        vin_verified,
+        read_only_mode,
+        volt_min=volt_min,
+        volt_offset_v=volt_offset_v,
+        is_demo=is_demo,
+        ecu_cfg=ecu_cfg,
+    )
+    if not safety_ok:
+        return live_info
+
+    exp_vin_clean = normalize_vin(expected_vin)
     if is_demo:
         return {
             "ok": True,
@@ -198,19 +277,13 @@ def prepare_action_execution(
             "cmd": cmd,
             "level": level,
             "sid": sid,
-            "voltage_v": 13.9,
-            "speed_kmh": 0,
-            "live_vin": exp_vin_clean,
+            "voltage_v": live_info["volt_v"],
+            "speed_kmh": live_info["speed_kmh"],
+            "live_vin": live_info["live_vin"],
             "backup_value": _t("00 00 (Demo-Backup)") if (atype == "coding" and target_did) else None,
             "requires_confirmation": True,
             "reason": _t("Alle Fail-Closed-Vorbedingungen erfüllt — bereit nach ausdrücklicher Bestätigung."),
         }
-
-    ok_live, live_info = _check_live_safety_preconditions(
-        transport, ecu_cfg, volt_min, volt_offset_v, exp_vin_clean
-    )
-    if not ok_live:
-        return live_info
 
     backup_value = None
     if (atype == "coding" or sid in ("2E", "3B")) and target_did:
@@ -324,6 +397,8 @@ def execute_actuator_action(
     read_only_mode: bool = True,
     logger=None,
     cancel_event: threading.Event | None = None,
+    plugin_cfg: dict | None = None,
+    part_numbers: list[str] | None = None,
 ) -> dict:
     """
     Führt ausschließlich interaktive Stellgliedtests (0x2F / 0xAE / 0x31) mit
@@ -340,6 +415,8 @@ def execute_actuator_action(
         expected_vin=expected_vin,
         vin_verified=vin_verified,
         read_only_mode=read_only_mode,
+        plugin_cfg=plugin_cfg,
+        part_numbers=part_numbers,
     )
     if not prep.get("ok"):
         return {
@@ -391,6 +468,14 @@ def execute_actuator_action(
         sim_stop = f"{pos_hex} {stop_cmd[3:]}".strip() if stop_cmd else ""
         if logger:
             logger.log("INFO", _t("Demo-Stellgliedtest: {0} ({1} -> {2})", action_cfg.get("name", cmd), cmd, sim_raw))
+        if stop_cmd:
+            demo_message = _t(
+                "Demo-Simulation erfolgreich ({0}) — nach {1:.1f} s sauber zurückgesetzt.",
+                sim_raw,
+                hold_s,
+            )
+        else:
+            demo_message = _t("Demo-Simulation erfolgreich ({0}) — ohne Rücksetzbefehl (explizite Ausnahme).", sim_raw)
         return {
             "ok": True,
             "positive": True,
@@ -399,11 +484,7 @@ def execute_actuator_action(
             "cancelled": False,
             "raw": sim_raw,
             "stop_raw": sim_stop,
-            "message": _t(
-                "Demo-Simulation erfolgreich ({0}) — nach {1:.1f} s sauber zurückgesetzt.",
-                sim_raw,
-                hold_s,
-            ),
+            "message": demo_message,
         }
 
     active_router = router or BusRouter(transport)
