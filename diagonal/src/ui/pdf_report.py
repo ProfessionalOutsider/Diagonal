@@ -455,7 +455,7 @@ def open_report_preview(
     customer_info: dict | None = None,
     workshop_info: dict | None = None,
     sections: list[ReportSection] | None = None,
-    filename_prefix: str = "Diagonal_Bericht",
+    filename_prefix: str = "Bericht",
     show_vehicle_card: bool = True,
     export_dir: str | None = None,
 ):
