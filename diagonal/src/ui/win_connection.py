@@ -440,6 +440,7 @@ class ConnectionMixin:
             self._update_usb_permission_ui(usb_info)
 
             labels = [p.get("label") or p.get("port") or str(p) for p in ports]
+            count = len(labels)
 
             if not labels:
 
@@ -453,11 +454,23 @@ class ConnectionMixin:
 
                 if usb_info["denied_ports"]:
 
-                    self.status.set_text(_t('{0} USB-Port(s) erkannt — Berechtigung fehlt (Befehl kopieren & im Terminal ausführen).', len(labels)))
+                    if count == 1:
+
+                        self.status.set_text(_t("1 USB-Port erkannt — Berechtigung fehlt (Befehl kopieren & im Terminal ausführen)."))
+
+                    else:
+
+                        self.status.set_text(_t("{0} USB-Ports erkannt — Berechtigung fehlt (Befehl kopieren & im Terminal ausführen).", count))
 
                 else:
 
-                    self.status.set_text(_t('{0} serieller Port(s) bereit.', len(labels)))
+                    if count == 1:
+
+                        self.status.set_text(_t("1 serieller Port bereit."))
+
+                    else:
+
+                        self.status.set_text(_t("{0} serielle Ports bereit.", count))
 
             return
 
@@ -475,8 +488,15 @@ class ConnectionMixin:
             bt = BluetoothRFCOMM()
 
             devices = bt.scan_devices()
+            count = len(devices)
 
-            self.logger.log("INFO", _t("Bluetooth-Scan abgeschlossen: {0} Gerät(e).", len(devices)))
+            if count == 1:
+
+                self.logger.log("INFO", _t("Bluetooth-Scan abgeschlossen: 1 Gerät."))
+
+            else:
+
+                self.logger.log("INFO", _t("Bluetooth-Scan abgeschlossen: {0} Geräte.", count))
 
             GLib.idle_add(self._populate_bt_devices, devices, None)
 
@@ -535,7 +555,7 @@ class ConnectionMixin:
 
         else:
 
-            self.status.set_text(_t('{0} Gerät(e) gefunden.', len(devices)))
+            self.status.set_text(_t("{0} Geräte gefunden.", len(devices)))
 
         return False
     def on_connect_clicked(self, _btn):
