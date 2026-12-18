@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Diagonal symbolic icon (libadwaita recolors via alpha channel) -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <g fill="#FFFFFF" fill-rule="evenodd">
+    <path d="M 30 20 L 98 20 L 98 78 L 92 78 L 92 102 L 88 106 L 40 106 L 36 102 L 36 78 L 30 78 Z
+      M 38 28 L 38 68 L 90 68 L 90 28 Z
+      M 44 86 L 44 92 L 48 92 L 48 86 Z
+      M 54 86 L 54 92 L 58 92 L 58 86 Z
+      M 64 86 L 64 92 L 68 92 L 68 86 Z
+      M 74 86 L 74 92 L 78 92 L 78 86 Z
+      M 84 86 L 84 92 L 88 92 L 88 86 Z
+      M 49 96 L 49 102 L 53 102 L 53 96 Z
+      M 59 96 L 59 102 L 63 102 L 63 96 Z
+      M 69 96 L 69 102 L 73 102 L 73 96 Z
+      M 79 96 L 79 102 L 83 102 L 83 96 Z"/>
+    <path d="M 44 60 L 54 50 L 60 54 L 68 42 L 74 46 L 82 36 L 84 40 L 76 50 L 70 46 L 62 58 L 56 54 L 46 64 Z"/>
+  </g>
+</svg>
