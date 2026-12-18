@@ -64,6 +64,7 @@ from protocol.plugin_loader import (
     execute_actuator_action,
     extract_vin_wmi,
     get_plugin_trust_level,
+    is_unconfirmed_trust,
     has_real_verified_evidence,
     inspect_plugin_file,
     inspect_plugin_folder,
@@ -361,7 +362,11 @@ class TrustModelAndVehicleMatchingTests(unittest.TestCase):
         verified_plugin = dict(demo_act_plugin)
         verified_plugin["verified_on"] = ["Seat Exeo 2.0 TDI (STN1110, Log 2026-12-08)"]
         self.assertTrue(has_real_verified_evidence(verified_plugin["verified_on"]))
-        self.assertEqual(get_plugin_trust_level(verified_plugin), "verified")
+        self.assertEqual(get_plugin_trust_level(verified_plugin), "self_declared")
+        community_plugin = dict(verified_plugin, trust_level="community")
+        self.assertEqual(get_plugin_trust_level(community_plugin), "self_declared")
+        self.assertTrue(is_unconfirmed_trust("self_declared"))
+        self.assertTrue(is_unconfirmed_trust("verified"))
 
         h1 = compute_plugin_sha256(verified_plugin)
         h2 = compute_plugin_sha256(dict(verified_plugin, _path="/tmp/foo.json"))
@@ -1818,6 +1823,199 @@ class SafetyReviewRegressionTests(unittest.TestCase):
         bt.is_connected = True
         self.assertEqual(bt._read_response(timeout=0.005), "")
         self.assertTrue(bt.last_timed_out)
+
+    def test_prompt_buffer_and_transport_framing(self):
+        from transport.prompt_buffer import PromptBuffer
+        from transport.bluetooth_rfcomm import BluetoothRFCOMM, TransportDisconnectedError
+        from transport.transports import WifiTCPTransport
+
+        buffer = PromptBuffer(1024)
+        buffer.append(b"41 0D ")
+        buffer.append(b"00>\r\n")
+        self.assertEqual(buffer.pop(), "41 0D 00")
+        self.assertIsNone(buffer.pop())
+        buffer.append(b"one>two>")
+        with self.assertRaises(ValueError):
+            buffer.pop()
+        with self.assertRaises(OverflowError):
+            PromptBuffer(4).append(b"12345")
+
+        class FakeSocket:
+            def __init__(self, chunks):
+                self.chunks = list(chunks)
+
+            def settimeout(self, _timeout):
+                pass
+
+            def recv(self, _size):
+                return self.chunks.pop(0) if self.chunks else b""
+
+            def shutdown(self, _how):
+                pass
+
+            def close(self):
+                pass
+
+        import socket
+
+        for transport, method in (
+            (BluetoothRFCOMM(), "_read_response"),
+            (WifiTCPTransport(), "_raw_read_until_prompt"),
+        ):
+            left, right = socket.socketpair()
+            try:
+                transport.sock = left
+                transport.is_connected = True
+                right.sendall(b"41 0D 00>\r\n")
+                self.assertEqual(getattr(transport, method)(timeout=0.1), "41 0D 00")
+            finally:
+                left.close()
+                right.close()
+
+        bt = BluetoothRFCOMM()
+        bt.sock = FakeSocket([b"41 0D 00>41 0D 1E>"])
+        bt.is_connected = True
+        with self.assertRaises(TransportDisconnectedError):
+            bt._read_response(timeout=0.1)
+
+        for transport, read_method in (
+            (BluetoothRFCOMM(), "_read_response"),
+            (WifiTCPTransport(), "_raw_read_until_prompt"),
+        ):
+            left, right = socket.socketpair()
+            try:
+                transport.sock = left
+                transport.is_connected = True
+                right.sendall(b"first>")
+                self.assertEqual(getattr(transport, read_method)(timeout=0.1), "first")
+                right.sendall(b"second>")
+                with self.assertRaises(TransportDisconnectedError):
+                    transport.send_uds("AT RV")
+            finally:
+                left.close()
+                right.close()
+
+            left, right = socket.socketpair()
+            try:
+                transport.sock = left
+                transport.is_connected = True
+                self.assertEqual(getattr(transport, read_method)(timeout=0.001), "")
+                self.assertTrue(transport.last_timed_out)
+                right.sendall(b">")
+                with self.assertRaises(TransportDisconnectedError):
+                    transport.send_uds("AT RV")
+            finally:
+                left.close()
+                right.close()
+
+    def test_logging_transport_connect_forwards_kwargs(self):
+        class Inner:
+            def connect(self, target, *args, **kwargs):
+                self.call = (target, args, kwargs)
+                return True
+
+            def close(self):
+                pass
+
+        inner = Inner()
+        logger = DiagnosticLogger()
+        transport = LoggingTransport(inner, logger)
+        self.assertTrue(transport.connect("/dev/ttyUSB0", baudrate=38400))
+        self.assertEqual(inner.call, ("/dev/ttyUSB0", (), {"baudrate": 38400}))
+        messages = [entry["msg"] for entry in logger.get_entries()]
+        self.assertTrue(any("Verbinde Transport" in message for message in messages))
+        self.assertTrue(any("Transport geöffnet" in message for message in messages))
+
+    def test_wifi_endpoint_parsing(self):
+        from transport.transports import WifiTCPTransport
+
+        parse = WifiTCPTransport.parse_endpoint
+        self.assertEqual(parse("192.168.0.10"), ("192.168.0.10", 35000))
+        self.assertEqual(parse("adapter.local:1234"), ("adapter.local", 1234))
+        self.assertEqual(parse("[::1]:35000"), ("::1", 35000))
+        self.assertEqual(parse("::1"), ("::1", 35000))
+        with self.assertRaises(ValueError):
+            parse("adapter.local:invalid")
+
+    def test_auto_address_keys_are_distinct(self):
+        from protocol.ecu_catalog import FILTER_ALL, build_merged_ecu_catalog
+
+        def plugin(plugin_id, rx):
+            return {
+                "schema_version": 1,
+                "id": plugin_id,
+                "name": plugin_id,
+                "wmi": ["*"],
+                "ecus": [{"name": "ABS", "tx_id": "", "rx_id": rx}],
+            }
+
+        entries, _ = build_merged_ecu_catalog(
+            [plugin("ABS A", "643"), plugin("ABS B", "644")],
+            filter_mode=FILTER_ALL,
+        )
+        auto_entries = [entry for entry in entries if entry["addr"] == "AUTO"]
+        self.assertEqual(len(auto_entries), 2)
+        self.assertEqual({entry["key"] for entry in auto_entries}, {"ecu_abs_643", "ecu_abs_644"})
+
+    def test_trust_label_is_honest(self):
+        from protocol.plugin_loader import TRUST_LABELS
+
+        self.assertEqual(TRUST_LABELS["self_declared"][0], "Selbst deklariert")
+        self.assertEqual(TRUST_LABELS["verified"][0], "Selbst deklariert")
+        self.assertNotEqual(TRUST_LABELS["self_declared"][0], "Geprüft")
+
+    def test_session_permissions_and_unique_folders(self):
+        with tempfile.TemporaryDirectory() as cfg_dir, tempfile.TemporaryDirectory() as export_dir:
+            os.chmod(export_dir, 0o700)
+            store = SessionStore(cfg_dir)
+            first = store.new_session()
+            second = store.new_session()
+            for session in (first, second):
+                session["vin"] = "VSSZZZ3RZ9X000001"
+                session["started_at"] = "2026-12-18T10:15:00"
+            _ok, first_dir, _err = store.ensure_session_folders(first, export_dir)
+            _ok, second_dir, _err = store.ensure_session_folders(second, export_dir)
+            self.assertNotEqual(first_dir, second_dir)
+            self.assertEqual(stat.S_IMODE(os.stat(export_dir).st_mode), 0o700)
+
+    def test_atomic_output_path(self):
+        from utils.atomic import atomic_output_path
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "report.txt")
+            with atomic_output_path(path) as tmp_path:
+                with open(tmp_path, "w", encoding="utf-8") as fh:
+                    fh.write("content")
+            with open(path, "r", encoding="utf-8") as fh:
+                self.assertEqual(fh.read(), "content")
+            self.assertEqual(stat.S_IMODE(os.stat(path).st_mode), 0o600)
+
+            target = os.path.join(tmp, "target.txt")
+            with open(target, "w", encoding="utf-8") as fh:
+                fh.write("keep")
+            link = os.path.join(tmp, "link.txt")
+            os.symlink(target, link)
+            with self.assertRaises(OSError):
+                with atomic_output_path(link):
+                    pass
+            with open(target, "r", encoding="utf-8") as fh:
+                self.assertEqual(fh.read(), "keep")
+
+            race_path = os.path.join(tmp, "race.txt")
+            with self.assertRaises(OSError):
+                with atomic_output_path(race_path) as secure_path:
+                    tmp_name = next(
+                        name for name in os.listdir(tmp)
+                        if name.startswith("race.txt.tmp.")
+                    )
+                    tmp_path = os.path.join(tmp, tmp_name)
+                    os.unlink(tmp_path)
+                    os.symlink(target, tmp_path)
+                    with open(secure_path, "w", encoding="utf-8") as fh:
+                        fh.write("overwritten")
+            with open(target, "r", encoding="utf-8") as fh:
+                self.assertEqual(fh.read(), "keep")
+            self.assertFalse(os.path.lexists(race_path))
 
     def test_ui_safety_guards_are_wired(self):
         def read(rel):

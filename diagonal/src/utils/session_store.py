@@ -17,13 +17,15 @@ _RETENTION_DAYS = {
 _SAFE_FILE_RE = re.compile(r"[^A-Za-z0-9._-]+")
 
 
-def _safe_mkdir(path: str, mode: int = 0o700) -> tuple[bool, str]:
+def _safe_mkdir(path: str, mode: int = 0o700, chmod_existing: bool = True) -> tuple[bool, str]:
     try:
+        existed = os.path.exists(path)
         os.makedirs(path, mode=mode, exist_ok=True)
-        try:
-            os.chmod(path, mode)
-        except OSError:
-            pass
+        if not existed or chmod_existing:
+            try:
+                os.chmod(path, mode)
+            except OSError:
+                pass
         return True, "OK"
     except OSError as exc:
         return False, str(exc)
@@ -93,7 +95,7 @@ class SessionStore:
     """
     Zentrale, UI-unabhängige Verwaltung von Diagnose-Sitzungen:
     - Automatischer Start mit Verbindung, atomares .bak-Autosave (0o600)
-    - Unterordner-Struktur <FIN_oder_Kennzeichen>_<Zeitstempel>/{csv,logs,ergebnisse}
+    - Unterordner-Struktur <FIN_oder_Kennzeichen>_<Zeitstempel>_<Session-ID>/{csv,logs,ergebnisse}
     - Absturz-Wiederherstellung beim App-Start
     - Getrennte Führung von verifizierter FIN vs. manuell eingegebener FIN
     - Sichere Bereinigung abgeschlossener Sitzungen nach Aufbewahrungsfrist
@@ -259,7 +261,7 @@ class SessionStore:
             return True, existing, "OK"
 
         root_abs = os.path.abspath(os.path.expanduser(export_root or "~"))
-        ok_root, err_root = _safe_mkdir(root_abs, 0o755)
+        ok_root, err_root = _safe_mkdir(root_abs, 0o755, chmod_existing=False)
         if not ok_root:
             return False, None, f"Export-Ordner nicht beschreibbar: {err_root}"
 
@@ -269,8 +271,12 @@ class SessionStore:
             dt = datetime.datetime.fromisoformat(str(session.get("started_at") or ""))
         except Exception:
             dt = datetime.datetime.now()
-        ts_tag = dt.strftime("%Y-%m-%d_%H-%M")
-        folder_name = _SAFE_FILE_RE.sub("_", f"{vin_tag}_{ts_tag}").strip("._") or f"Sitzung_{ts_tag}"
+        ts_tag = dt.strftime("%Y-%m-%d_%H-%M-%S")
+        session_tag = _SAFE_FILE_RE.sub("_", str(session.get("session_id") or "")).strip("._")
+        folder_parts = [vin_tag, ts_tag]
+        if session_tag:
+            folder_parts.append(session_tag)
+        folder_name = _SAFE_FILE_RE.sub("_", "_".join(folder_parts)).strip("._") or f"Sitzung_{ts_tag}"
         sess_dir = os.path.join(root_abs, folder_name)
         ok_dir, err_dir = _safe_mkdir(sess_dir, 0o755)
         if not ok_dir:

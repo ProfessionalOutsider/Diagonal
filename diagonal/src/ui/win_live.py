@@ -83,6 +83,7 @@ from ui.session_dialogs import (
     show_session_recovery_dialog,
     show_vin_prompt_dialog,
 )
+from utils.atomic import atomic_output_path
 from utils.i18n import _t, set_language
 from utils.logger import DiagnosticLogger, LoggingTransport, PrivacyLeakError
 from utils.session_store import SessionStore
@@ -811,9 +812,11 @@ class LiveDataMixin:
 
                 raise OSError(_t("Export über symbolischen Link aus Sicherheitsgründen blockiert."))
 
-            with open(out_path, "w", encoding="utf-8") as f:
+            with atomic_output_path(out_path) as tmp_path:
 
-                f.write("\n".join(lines) + "\n")
+                with open(tmp_path, "w", encoding="utf-8") as f:
+
+                    f.write("\n".join(lines) + "\n")
 
             if self.active_session is not None:
 

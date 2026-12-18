@@ -14,6 +14,7 @@ from protocol.plugin_loader import (
     CODING_ENABLED_FOR_FREEZE,
     TRUST_LABELS,
     get_plugin_trust_level,
+    is_unconfirmed_trust,
     match_plugin_to_vehicle,
     plugin_brand_label,
 )
@@ -552,7 +553,7 @@ class EcuDiagnosticsPage(Gtk.Box):
                 plugins.append(p)
         for p in plugins[:2]:
             an = p.get("_analysis") or analyze_plugin_safety(p)
-            trust = p.get("_trust_level") or get_plugin_trust_level(p)
+            trust = get_plugin_trust_level(p)
             t_lbl = TRUST_LABELS.get(trust, ("Community", ""))[0]
             c_cls = {"green": "ecu-chip-green", "yellow": "ecu-chip-amber", "red": "ecu-chip-red"}.get(an["color"], "ecu-chip-blue")
             m_status, _m_reason = _vehicle_match(p, self.vehicle_info)
@@ -716,7 +717,7 @@ class EcuDiagnosticsPage(Gtk.Box):
         seen_acts: set[tuple[str, str]] = set()
         for idx, p in enumerate(ent["plugins"]):
             ecu_cfg = ent["ecus"][idx] if idx < len(ent["ecus"]) else (ent["ecus"][0] if ent["ecus"] else {"name": ent["name"], "protocol": "uds"})
-            trust = p.get("_trust_level") or get_plugin_trust_level(p)
+            trust = get_plugin_trust_level(p)
             match_status, _match_reason = _vehicle_match(p, self.vehicle_info)
             if match_status != "match":
                 hidden_mismatch += 1
@@ -724,7 +725,7 @@ class EcuDiagnosticsPage(Gtk.Box):
             combined_acts = list(p.get("actions") or []) + list(ecu_cfg.get("actions") or [])
             for act in combined_acts:
                 if isinstance(act, dict) and str(act.get("type", "")).lower() in action_types:
-                    if trust == "experimental" and not self.show_experimental:
+                    if is_unconfirmed_trust(trust) and not self.show_experimental:
                         hidden_experimental += 1
                         continue
                     akey = (str(act.get("name", "")), str(act.get("cmd", act.get("routine_id", ""))))
@@ -736,7 +737,7 @@ class EcuDiagnosticsPage(Gtk.Box):
             if hidden_mismatch:
                 desc = _t("Aktion(en) mit abweichendem oder ungeklärtem Fahrzeugabgleich wurden ausgeblendet.")
             elif hidden_experimental:
-                desc = _t('{0} experimentelle Aktion(en) ausgeblendet — aktivierbar unter Einstellungen → Design, Einheiten & Entwickler → Entwickleroptionen („Experimentelle Stellglied-Plugins anzeigen“).', hidden_experimental)
+                desc = _t('{0} nicht unabhängig verifizierte oder experimentelle Aktion(en) ausgeblendet — aktivierbar unter Einstellungen → Design, Einheiten & Entwickler → Entwickleroptionen („Experimentelle Stellglied-Plugins anzeigen“).', hidden_experimental)
             else:
                 desc = _t("Installierte Plugins definieren für dieses Steuergerät aktuell keine aktiven Routinen.")
             box.append(Adw.StatusPage(
@@ -754,6 +755,8 @@ class EcuDiagnosticsPage(Gtk.Box):
         for ecu_cfg, act, trust, plugin in matched:
             pre = act.get("preconditions", [_t("0 km/h"), _t("Zündung EIN"), _t("≥ 11,8 V")])
             t_prefix = _t("⚠️ [Experimentell] ") if trust == "experimental" else ""
+            if is_unconfirmed_trust(trust) and trust != "experimental":
+                t_prefix = _t("⚠️ [Selbst deklariert] ")
             row = Adw.ActionRow(
                 title=_esc(f"{t_prefix}{act.get('name', title)}"),
                 subtitle=_esc(_t('Vorbedingungen: {0}', ', '.join(pre))),
