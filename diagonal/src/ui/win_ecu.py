@@ -354,6 +354,8 @@ class EcuMixin:
 
             vin=vin,
 
+            part_numbers=self._current_part_numbers(),
+
         )
     def _on_ecu_probe_requested(self, *args):
 
@@ -478,6 +480,12 @@ class EcuMixin:
                         default_proto=self.active_proto,
 
                         logger=self.logger,
+
+                        plugin_cfg=plugin,
+
+                        vehicle_vin=self._current_verified_vin()[0],
+
+                        part_numbers=self._current_part_numbers(),
 
                     )
 
@@ -699,6 +707,14 @@ class EcuMixin:
             return raw_vin, bool(self.is_demo_mode)
 
         return "", False
+    def _current_part_numbers(self) -> list[str]:
+        info = self.last_vehicle_info or (self.active_session or {}).get("vehicle_info") or {}
+        raw = info.get("part_numbers") or info.get("part_number") or []
+        if isinstance(raw, str):
+            raw = [raw]
+        if not isinstance(raw, list):
+            return []
+        return [str(item).strip() for item in raw if str(item).strip()]
     def _on_ecu_action_requested(self, *args):
 
         if not self.connected_target or self._plugin_running:
@@ -712,6 +728,8 @@ class EcuMixin:
         act = next((a for a in args if isinstance(a, dict) and ("cmd" in a or "type" in a)), {})
 
         ecu_cfg = ent.get("ecu") or {}
+
+        plugin = ent.get("plugin") or None
 
         vmin = max(11.8, float(self.app_settings.get("volt_warn_v", 11.8)))
 
@@ -747,29 +765,42 @@ class EcuMixin:
 
                         read_only_mode=self.read_only_mode,
 
+                        plugin_cfg=plugin,
+
+                        part_numbers=self._current_part_numbers(),
+
                     )
 
             except Exception as exc:
 
                 prep = {"ok": False, "reason": str(exc)}
 
-            GLib.idle_add(self._show_action_prep_dialog, ecu_cfg, act, prep)
+            GLib.idle_add(self._show_action_prep_dialog, ecu_cfg, act, prep, plugin)
 
 
 
         threading.Thread(target=_worker, daemon=True).start()
-    def _show_action_prep_dialog(self, ecu_cfg: dict, act: dict, prep: dict):
+    def _show_action_prep_dialog(self, ecu_cfg: dict, act: dict, prep: dict, plugin: dict | None = None):
 
-        show_action_prep_dialog(self, ecu_cfg, act, prep, on_run=self._run_interactive_ecu_action)
+        show_action_prep_dialog(
+            self,
+            ecu_cfg,
+            act,
+            prep,
+            on_run=lambda e, a: self._run_interactive_ecu_action(e, a, plugin),
+        )
 
         return False
-    def _run_interactive_ecu_action(self, ecu_cfg: dict, act: dict):
+    def _run_interactive_ecu_action(self, ecu_cfg: dict, act: dict, plugin: dict | None = None):
 
         if not self.connected_target or self._plugin_running:
 
             self._toast(_t("Aktion derzeit nicht möglich."))
 
             return
+
+        if self.live_running:
+            self._stop_live_silently()
 
         self._plugin_running = True
 
@@ -820,6 +851,10 @@ class EcuMixin:
                     logger=self.logger,
 
                     cancel_event=self._plugin_stop_event,
+
+                    plugin_cfg=plugin,
+
+                    part_numbers=self._current_part_numbers(),
 
                 )
 

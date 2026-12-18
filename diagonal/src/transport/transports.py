@@ -5,7 +5,7 @@ import socket
 import termios
 import time
 
-from transport.bluetooth_rfcomm import BluetoothRFCOMM, TransportDisconnectedError
+from transport.bluetooth_rfcomm import BluetoothRFCOMM, MAX_RESPONSE_BYTES, TransportDisconnectedError
 
 PROTOCOL_OPTIONS = [
     ("Automatisch (AT SP 0)", "0"),
@@ -192,6 +192,9 @@ class USBSerialTransport(_BaseELMStreamTransport):
                 self.close()
                 raise TransportDisconnectedError("USB-Adapter entfernt (EOF).")
             buf += chunk
+            if len(buf) > MAX_RESPONSE_BYTES:
+                self.close()
+                raise TransportDisconnectedError("Adapterantwort überschreitet das Größenlimit.")
         if b">" in buf:
             self.consecutive_timeouts = 0
         return buf.decode(errors="replace").replace(">", "").strip()
@@ -261,16 +264,28 @@ class WifiTCPTransport(_BaseELMStreamTransport):
     def _raw_read_until_prompt(self, timeout: float = 2.0) -> str:
         if not self.sock:
             raise TransportDisconnectedError("WiFi-Socket geschlossen.")
-        self.sock.settimeout(timeout)
         self.last_timed_out = False
         buf = b""
+        deadline = time.monotonic() + timeout
         try:
             while b">" not in buf:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    self.last_timed_out = True
+                    self.consecutive_timeouts += 1
+                    if self.consecutive_timeouts >= self.MAX_CONSECUTIVE_TIMEOUTS:
+                        self.close()
+                        raise TransportDisconnectedError("WLAN-Adapter antwortet nicht mehr (Timeout).")
+                    return ""
+                self.sock.settimeout(remaining)
                 chunk = self.sock.recv(1024)
                 if not chunk:
                     self.close()
                     raise TransportDisconnectedError("WLAN-Dongle hat Verbindung getrennt (EOF).")
                 buf += chunk
+                if len(buf) > MAX_RESPONSE_BYTES:
+                    self.close()
+                    raise TransportDisconnectedError("Adapterantwort überschreitet das Größenlimit.")
             self.consecutive_timeouts = 0
         except socket.timeout:
             self.last_timed_out = True
