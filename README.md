@@ -32,7 +32,7 @@ Works 100% offline with ELM327 / STN / vLinker / OBDLink adapters over Bluetooth
 ```text
 diagonal/                  # Complete Diagonal v1.0.0 application source, Flatpak manifest & tests
 ├── src/                 # GTK4 / Libadwaita UI, OBD-II/UDS/GMLAN protocol, transport & i18n
-├── tests/               # 47 automated unit, security, privacy, Flatpak & i18n tests
+├── tests/               # 50 automated unit, security, privacy, Flatpak & i18n tests
 ├── tools/diagonal_lint.py # Offline plugin schema & replay-fixture verifier
 ├── docs/                # MkDocs documentation (German)
 └── build.sh             # Builds, installs & exports ./dist/diagonal.flatpak
