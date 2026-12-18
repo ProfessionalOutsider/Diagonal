@@ -84,6 +84,7 @@ from ui.session_dialogs import (
     show_session_recovery_dialog,
     show_vin_prompt_dialog,
 )
+from utils.atomic import atomic_output_path
 from utils.i18n import _t, set_language
 from utils.logger import DiagnosticLogger, LoggingTransport, PrivacyLeakError
 from utils.session_store import SessionStore
@@ -241,19 +242,15 @@ class FaultsMixin:
 
                 txt_path = os.path.join(out_dir, fname)
 
-                tmp_path = f"{txt_path}.tmp.{os.getpid()}"
+                with atomic_output_path(txt_path) as tmp_path:
 
-                fd = os.open(tmp_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+                    with open(tmp_path, "w", encoding="utf-8") as f:
 
-                with os.fdopen(fd, "w", encoding="utf-8") as f:
+                        f.write(self.last_dtc_report + "\n")
 
-                    f.write(self.last_dtc_report + "\n")
+                        f.flush()
 
-                    f.flush()
-
-                    os.fsync(f.fileno())
-
-                os.replace(tmp_path, txt_path)
+                        os.fsync(f.fileno())
 
                 saved_names.append(os.path.basename(txt_path))
 
@@ -279,11 +276,9 @@ class FaultsMixin:
 
                 pdf_path = os.path.join(out_dir, fname)
 
-                tmp_pdf = f"{pdf_path}.tmp.{os.getpid()}"
-
                 write_report_pdf(
 
-                    tmp_pdf,
+                    pdf_path,
 
                     title=_t("Diagonal Fehlerbericht"),
 
@@ -300,16 +295,6 @@ class FaultsMixin:
                     show_vehicle_card=bool(self.last_vehicle_info),
 
                 )
-
-                try:
-
-                    os.chmod(tmp_pdf, 0o600)
-
-                except OSError:
-
-                    pass
-
-                os.replace(tmp_pdf, pdf_path)
 
                 saved_names.append(os.path.basename(pdf_path))
 

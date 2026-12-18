@@ -14,7 +14,7 @@ from utils.vin import extract_vin_model_code, extract_vin_year_code, is_valid_vi
 CODING_ENABLED_FOR_FREEZE = False
 
 TRUST_LABELS = {
-    "verified": ("Geprüft", "Fahrzeug- & Log-Beleg vorhanden"),
+    "verified": ("Selbst deklariert", "Plugin-Angabe ohne unabhängige Verifizierung"),
     "community": ("Community (Read-Only)", "Ungeprüft, nur lesend"),
     "experimental": ("Experimentell", "Unbestätigte aktive Funktion — standardmäßig ausgeblendet"),
 }
@@ -229,7 +229,7 @@ def lint_plugin(data: object, app_version: str = APP_VERSION) -> dict:
     if analysis.get("mismatch"):
         warnings.append("Sicherheitsdeklaration 'read_only' weicht vom tatsächlichen Befehlsinhalt ab.")
     if analysis.get("effective_level") in ("interactive", "write") and not has_real_verified_evidence(data.get("verified_on")):
-        warnings.append("Vertrauensstufe 'experimentell': Für Schreib-/Stellgliedfunktionen fehlt ein echter Fahrzeugbeleg.")
+        warnings.append("Vertrauensstufe 'experimentell': Für Schreib-/Stellgliedfunktionen fehlt ein deklarierter Fahrzeugbeleg.")
     if analysis.get("blocked_cmds"):
         errors.append("Blockierte/ungültige Befehle gefunden: " + "; ".join(analysis["blocked_cmds"]))
 
@@ -300,7 +300,7 @@ def compute_plugin_sha256(plugin_data: dict) -> str:
 
 
 def has_real_verified_evidence(verified_on: object) -> bool:
-    """Prüft, ob verified_on echte Fahrzeug-/Adapter-/Log-Nachweise enthält (keine Demo-/Mustertexte)."""
+    """Prüft, ob verified_on plausible, nicht-demo Texte enthält; das ist keine unabhängige Verifizierung."""
     if not verified_on:
         return False
     if isinstance(verified_on, dict):
@@ -327,7 +327,7 @@ def has_real_verified_evidence(verified_on: object) -> bool:
 def get_plugin_trust_level(plugin_data: dict) -> str:
     """
     Ermittelt die effektive Vertrauensstufe ('verified' | 'community' | 'experimental'):
-    Unbestätigte Stellglied-/Schreib-Plugins ohne echten Fahrzeugbeleg werden IMMER als
+    Unbestätigte Stellglied-/Schreib-Plugins ohne deklarierten Fahrzeugbeleg werden IMMER als
     'experimental' eingestuft, auch wenn das JSON etwas anderes behauptet.
     """
     analysis = (plugin_data or {}).get("_analysis") or analyze_plugin_safety(plugin_data)

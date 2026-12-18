@@ -627,7 +627,8 @@ class ConnectionMixin:
 
                 return
 
-            target = f"{host}:{tcp_port}"
+            target_host = f"[{host}]" if ":" in host and not host.startswith("[") else host
+            target = f"{target_host}:{tcp_port}"
 
             extra = {"host": host, "port": tcp_port}
 
@@ -684,11 +685,7 @@ class ConnectionMixin:
 
             if self.transport_kind == "usb":
 
-                self.raw_transport.connect(target, baudrate=int(extra.get("baudrate", 38400)))
-
-            elif self.transport_kind == "wifi":
-
-                self.raw_transport.connect(target)
+                self.bt.connect(target, baudrate=int(extra.get("baudrate", 38400)))
 
             else:
 
