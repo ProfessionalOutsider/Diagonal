@@ -12,7 +12,7 @@ jobs:
   build-flatpak:
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-48
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
       options: --privileged
     steps:
       - uses: actions/checkout@v4
@@ -35,6 +35,9 @@ jobs:
         id: bundle
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
+          if [ "$GITHUB_REF_TYPE" != "tag" ]; then
+            VERSION="$(sed -n 's/.*<release version="\([^"]*\)".*/\1/p' diagonal/io.github.ProfessionalOutsider.Diagonal.metainfo.xml | head -n1)"
+          fi
           mv diagonal.flatpak "diagonal-${VERSION}.flatpak"
           echo "file=diagonal-${VERSION}.flatpak" >> "$GITHUB_OUTPUT"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
