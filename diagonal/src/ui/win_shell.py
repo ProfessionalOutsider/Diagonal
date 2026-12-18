@@ -1038,7 +1038,7 @@ class ShellMixin:
         if disconnect_after and self.connected_target:
 
             self.disconnect_adapter()
-    def _build_export_target(self, category: str, slug: str, ext: str) -> tuple[str, str]:
+    def _build_export_target(self, category: str, slug: str, ext: str, anonymize: bool = False) -> tuple[str, str]:
 
         """Liefert (Ordner, Dateiname) innerhalb des Sitzungsordners oder Export-Root."""
 
@@ -1059,6 +1059,8 @@ class ShellMixin:
             export_root=export_root,
 
             vin_name_mode=vin_mode,
+
+            anonymize=anonymize,
 
         )
 
