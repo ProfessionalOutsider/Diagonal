@@ -313,7 +313,7 @@ class LogMixin:
 
             slug = "log_anonym" if anonymize else "log"
 
-            exp_dir, fname = self._build_export_target("logs", slug, "txt")
+            exp_dir, fname = self._build_export_target("logs", slug, "txt", anonymize=anonymize)
 
             dialog = Gtk.FileDialog(title=_t("Diagnose-Log speichern"), initial_name=fname)
 
