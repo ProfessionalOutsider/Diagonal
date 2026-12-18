@@ -7,10 +7,10 @@ coverage/
 .env*
 __pycache__/
 *.pyc
-blueobd/dist/
-blueobd/.flatpak-builder/
-blueobd/.flatpak-build-dir/
-blueobd/.flatpak-repo/
-blueobd/build-dir/
-blueobd/site/
+diagonal/dist/
+diagonal/.flatpak-builder/
+diagonal/.flatpak-build-dir/
+diagonal/.flatpak-repo/
+diagonal/build-dir/
+diagonal/site/
 
