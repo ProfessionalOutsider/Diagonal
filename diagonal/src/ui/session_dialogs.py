@@ -172,10 +172,10 @@ def show_log_anonymize_dialog(parent, default_anonymize: bool, on_choice):
     dlg = Adw.AlertDialog(
         heading=_t("Log anonymisieren?"),
         body=(
-            _t("Für Support-Anfragen oder die Community werden Fahrgestellnummern "
-            "(auch als Hex in Rohdaten), MAC-Adressen (Hersteller-OUI bleibt) und "
-            "eigene Adapternamen entfernt.\n\n"
-            "Teilenummern, Softwarestände und Antwortzeiten bleiben für Plugins erhalten.")
+            _t("Wenn du einen Log für Community-Feedback teilst, werden Fahrgestellnummern "
+            "(auch codiert im Rohdatenverlauf), MAC-Adressen und eigene Adapternamen entfernt. "
+            "Der Hersteller deines Adapters kann weiterhin erkennbar sein.\n\n"
+            "Teilenummern, Softwarestände und Antwortzeiten bleiben für die Fehlersuche erhalten.")
         ),
     )
     remember_chk = Gtk.CheckButton(label=_t("Auswahl merken (in Einstellungen jederzeit änderbar)"))
