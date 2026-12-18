@@ -308,11 +308,21 @@ class SessionStore:
         ext: str,
         export_root: str,
         vin_name_mode: str = "full",
+        anonymize: bool = False,
     ) -> tuple[bool, str, str]:
         cat = category if category in ("csv", "logs", "ergebnisse") else "ergebnisse"
         slug = _SAFE_FILE_RE.sub("_", str(kind_slug or "export")).strip("._") or "export"
         clean_ext = str(ext or "txt").lstrip(".").lower()
         ts_now = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+
+        if anonymize:
+            root_abs = os.path.abspath(os.path.expanduser(export_root or "~"))
+            target_dir = os.path.join(root_abs, cat)
+            ok_dir, err = _safe_mkdir(target_dir, 0o755, chmod_existing=False)
+            vin_raw = session.get("vin") if isinstance(session, dict) else ""
+            vin_tag = sanitize_vin_for_name(vin_raw, mode="hash", plate="")
+            fname = f"{slug}_{vin_tag}_{ts_now}.{clean_ext}"
+            return ok_dir, os.path.join(target_dir, fname), err
 
         if isinstance(session, dict):
             ok_dir, sess_dir, err = self.ensure_session_folders(session, export_root, vin_name_mode=vin_name_mode)

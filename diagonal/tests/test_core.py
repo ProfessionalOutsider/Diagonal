@@ -859,6 +859,22 @@ class SessionStoreAndVinTests(unittest.TestCase):
             self.assertIn("000001", os.path.basename(exp_path))
             self.assertNotIn("VSSZZZ", os.path.basename(exp_path))
 
+            ok_full, full_path, full_err = ss.build_session_export_path(
+                sess, "logs", "log", "txt", exp_dir, vin_name_mode="full"
+            )
+            self.assertTrue(ok_full, full_err)
+            self.assertIn("VSSZZZ3RZ9X000001", full_path)
+
+            ok_anon, anon_path, anon_err = ss.build_session_export_path(
+                sess, "logs", "log_anonym", "txt", exp_dir,
+                vin_name_mode="full", anonymize=True,
+            )
+            self.assertTrue(ok_anon, anon_err)
+            self.assertNotIn("VSSZZZ3RZ9X000001", anon_path)
+            self.assertNotIn(sess_dir, anon_path)
+            self.assertIn("FIN_", os.path.basename(anon_path))
+            self.assertTrue(os.path.isdir(os.path.dirname(anon_path)))
+
     def test_session_cleanup_protects_pinned_foreign_and_symlinks(self):
         with tempfile.TemporaryDirectory() as cfg_dir, tempfile.TemporaryDirectory() as exp_dir:
             ss = SessionStore(cfg_dir)
