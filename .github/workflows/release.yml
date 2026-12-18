@@ -26,8 +26,8 @@ jobs:
       - name: Build Flatpak bundle
         uses: flatpak/flatpak-github-actions/flatpak-builder@v6
         with:
-          bundle: blueobd.flatpak
-          manifest-path: blueobd/io.github.ProfessionalOutsider.BlueOBD.yml
+          bundle: diagonal.flatpak
+          manifest-path: diagonal/io.github.ProfessionalOutsider.Diagonal.yml
           repository-url: https://flathub.org/repo/flathub.flatpakrepo
           upload-artifact: false
 
@@ -35,14 +35,14 @@ jobs:
         id: bundle
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          mv blueobd.flatpak "blueobd-${VERSION}.flatpak"
-          echo "file=blueobd-${VERSION}.flatpak" >> "$GITHUB_OUTPUT"
+          mv diagonal.flatpak "diagonal-${VERSION}.flatpak"
+          echo "file=diagonal-${VERSION}.flatpak" >> "$GITHUB_OUTPUT"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: blueobd-flatpak
+          name: diagonal-flatpak
           path: "*.flatpak"
           if-no-files-found: error
 
@@ -52,5 +52,5 @@ jobs:
         with:
           draft: true
           generate_release_notes: true
-          name: BlueOBD ${{ steps.bundle.outputs.version }}
+          name: Diagonal ${{ steps.bundle.outputs.version }}
           files: ${{ steps.bundle.outputs.file }}
