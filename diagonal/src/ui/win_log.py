@@ -461,6 +461,16 @@ class LogMixin:
 
             return
 
+        if level == "interactive":
+
+            message = _t("Interaktive Rohbefehle sind gesperrt. Nutze die geführte Stellgliedaktion mit Rücksetzbefehl.")
+
+            self._toast(message)
+
+            self.logger.log("WARN", message)
+
+            return
+
 
 
         def _dispatch():
@@ -475,7 +485,27 @@ class LogMixin:
 
                     with self.io_lock:
 
+                        if level == "interactive":
+                            exp_vin, vin_ver = self._current_verified_vin()
+                            prep = prepare_action_execution(
+                                self.bt,
+                                {},
+                                {"type": "actuator_test", "cmd": cmd},
+                                is_demo=self.is_demo_mode,
+                                volt_min=max(11.8, float(self.app_settings.get("volt_warn_v", 11.8))),
+                                volt_offset_v=float(self.app_settings.get("volt_offset_v", 0.0)),
+                                expected_vin=exp_vin,
+                                vin_verified=vin_ver,
+                                read_only_mode=self.read_only_mode,
+                            )
+                            if not prep.get("ok"):
+                                raise PermissionError(prep.get("reason") or _t("Befehl blockiert: {0}", "Fail-Closed"))
+
                         self.bt.send_uds(cmd)
+
+                except PermissionError as exc:
+
+                    GLib.idle_add(self._toast, _t("Blockiert: {0}", str(exc)))
 
                 except (TransportDisconnectedError, OSError) as exc:
 

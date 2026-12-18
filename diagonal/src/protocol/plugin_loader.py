@@ -1061,6 +1061,9 @@ def run_ecu_probe(
     router: BusRouter | None = None,
     default_proto: str = "0",
     logger=None,
+    plugin_cfg: dict | None = None,
+    vehicle_vin: str = "",
+    part_numbers: list[str] | None = None,
 ) -> dict:
     """Führt lesende Standard-Abfragen (UDS 0x22 / GMLAN 0x1A) mit Laufzeit-Allowlist über den BusRouter aus."""
     ecu_proto = str(ecu_cfg.get("protocol", "uds")).strip().lower()
@@ -1075,6 +1078,15 @@ def run_ecu_probe(
         "aborted": False,
         "unreachable": False,
     }
+
+    if plugin_cfg is not None and not is_demo:
+        match_status, match_reason = match_plugin_to_vehicle(
+            plugin_cfg, vehicle_vin, part_numbers=part_numbers
+        )
+        if match_status != "match":
+            raise PermissionError(
+                _t("Plugin-Fahrzeugabgleich nicht bestanden ({0}): {1}", match_status, match_reason)
+            )
 
     if is_demo:
         return _run_ecu_probe_demo(ecu_cfg, ecu_proto, result, stop_event)
@@ -1349,6 +1361,7 @@ def run_plugin_replay(plugin_data: dict) -> dict:
 from protocol.actuator_engine import (  # noqa: E402, F401
     _interpret_action_response,
     _read_live_vin_fail_closed,
+    check_state_change_safety,
     execute_actuator_action,
     prepare_action_execution,
 )

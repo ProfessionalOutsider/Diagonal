@@ -36,12 +36,7 @@ def _looks_like_real_vin(cand: str, known_vins: set[str]) -> bool:
     up = str(cand or "").upper()
     if up in known_vins:
         return True
-    if not is_valid_vin_format(up):
-        return False
-    # Mindestens 1 Buchstabe + mindestens 3 Ziffern in der 17er-Folge (schützt reine Hex-/Wortfolgen ohne VIN-Struktur)
-    letters = sum(1 for c in up if c.isalpha())
-    digits = sum(1 for c in up if c.isdigit())
-    return letters >= 3 and digits >= 3 and up[-4:].isdigit()
+    return is_valid_vin_format(up)
 
 
 def _is_generic_adapter_name(name: str) -> bool:
