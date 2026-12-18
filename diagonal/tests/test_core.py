@@ -988,6 +988,28 @@ class SettingsUnitsBusScanAndUsbTests(unittest.TestCase):
         )
         self.assertEqual(sw_res["statuses"]["sw"]["status"], "bus_unsupported")
 
+    def test_connection_scan_text_pluralization(self):
+        with open(os.path.join(SRC_DIR, "ui", "win_connection.py"), "r", encoding="utf-8") as fh:
+            txt = fh.read()
+        self.assertNotIn("Gerät(e)", txt)
+        self.assertNotIn("Port(s)", txt)
+        self.assertIn('"{0} Geräte gefunden."', txt)
+        self.assertIn('"{0} serielle Ports bereit."', txt)
+
+        from utils.i18n import _t, set_language
+
+        try:
+            set_language("de")
+            self.assertEqual(_t("Bluetooth-Scan abgeschlossen: 1 Gerät."), "Bluetooth-Scan abgeschlossen: 1 Gerät.")
+            self.assertEqual(_t("Bluetooth-Scan abgeschlossen: {0} Geräte.", 3), "Bluetooth-Scan abgeschlossen: 3 Geräte.")
+            self.assertEqual(_t("{0} Geräte gefunden.", 3), "3 Geräte gefunden.")
+            set_language("en")
+            self.assertEqual(_t("Bluetooth-Scan abgeschlossen: 1 Gerät."), "Bluetooth scan finished: 1 device.")
+            self.assertEqual(_t("Bluetooth-Scan abgeschlossen: {0} Geräte.", 3), "Bluetooth scan finished: 3 devices.")
+            self.assertEqual(_t("{0} Geräte gefunden.", 3), "3 devices found.")
+        finally:
+            set_language("de")
+
     def test_usb_permissions_and_transport_validation(self):
         st = inspect_usb_serial_status([{"port": "/dev/nonexistent_ttyUSB99", "name": "ttyUSB99"}])
         self.assertEqual(len(st["denied_ports"]), 1)
