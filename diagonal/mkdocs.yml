@@ -1,0 +1,41 @@
+site_name: Diagonal
+site_description: Freie Offline-Fahrzeugdiagnose für Linux (OBD-II / CAN / UDS / KWP)
+site_url: https://professionaloutsider.github.io/Diagonal/
+repo_url: https://github.com/ProfessionalOutsider/Diagonal
+repo_name: ProfessionalOutsider/Diagonal
+
+theme:
+  name: material
+  language: de
+  features:
+    - navigation.instant
+    - navigation.sections
+    - content.code.copy
+    - search.suggest
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: teal
+      accent: teal
+      toggle:
+        icon: material/brightness-7
+        name: Zum Dunkelmodus wechseln
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: teal
+      accent: teal
+      toggle:
+        icon: material/brightness-4
+        name: Zum Hellmodus wechseln
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences
+  - tables
+
+nav:
+  - Start: index.md
+  - Installation & Adapter: installation.md
+  - Sicherheit (Fail-Closed): sicherheit.md
+  - Plugins erstellen: plugins.md

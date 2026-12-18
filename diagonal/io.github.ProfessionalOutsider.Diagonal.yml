@@ -1,0 +1,40 @@
+app-id: io.github.ProfessionalOutsider.Diagonal
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: diagonal
+finish-args:
+  - --share=network            # Erforderlich für WiFi/TCP-Adapter (Bluetooth nutzt --allow=bluetooth)
+  - --allow=bluetooth
+  - --device=all               # Für serielle USB-Adapter (/dev/ttyUSB*, /dev/ttyACM*)
+  - --system-talk-name=org.bluez
+  - --socket=wayland
+  - --socket=fallback-x11
+modules:
+  - name: diagonal
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/bin
+      - cp -r src/* /app/bin/
+      - chmod +x /app/bin/main.py
+      - |
+        cat > /app/bin/diagonal << 'EOF'
+        #!/bin/sh
+        exec python3 /app/bin/main.py "$@"
+        EOF
+      - chmod +x /app/bin/diagonal
+      - install -Dm644 io.github.ProfessionalOutsider.Diagonal.desktop /app/share/applications/io.github.ProfessionalOutsider.Diagonal.desktop
+      - install -Dm644 icons/io.github.ProfessionalOutsider.Diagonal.png /app/share/icons/hicolor/512x512/apps/io.github.ProfessionalOutsider.Diagonal.png
+      # Kein skalierbares SVG im Flatpak: appstreamcli compose lädt Icons über
+      # gdk-pixbuf, und das GNOME-SDK hat keinen SVG-Loader (icon-file-read-error).
+      # Die PNGs decken alle Größen ab; das SVG bleibt für lokale Installationen im Repo.
+      - install -Dm644 icons/diagonal-symbolic.svg /app/share/icons/hicolor/symbolic/apps/io.github.ProfessionalOutsider.Diagonal-symbolic.svg
+      - |
+        for size in 16 32 48 64 128 256; do
+          install -Dm644 "icons/hicolor/${size}x${size}/apps/io.github.ProfessionalOutsider.Diagonal.png" \
+            "/app/share/icons/hicolor/${size}x${size}/apps/io.github.ProfessionalOutsider.Diagonal.png"
+        done
+      - install -Dm644 io.github.ProfessionalOutsider.Diagonal.metainfo.xml /app/share/metainfo/io.github.ProfessionalOutsider.Diagonal.metainfo.xml
+    sources:
+      - type: dir
+        path: .
