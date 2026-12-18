@@ -1356,6 +1356,34 @@ class FreezeHygieneAndSignatureTests(unittest.TestCase):
         self.assertIn("Aktiv", res["dtcs"][0]["status"])
         self.assertIn("Gespeichert", res["dtcs"][0]["status"])
 
+    def test_ecu_page_uses_catalog_filter_constants(self):
+        ecu_page_txt = open(os.path.join(SRC_DIR, "ui", "ecu_page.py"), "r", encoding="utf-8").read()
+        self.assertNotIn('FILTER_AUTO = "', ecu_page_txt)
+        self.assertNotIn('FILTER_ALL = "', ecu_page_txt)
+        self.assertIn("from protocol.ecu_catalog import", ecu_page_txt)
+
+        entries, label = build_merged_ecu_catalog(
+            plugins=[self._make_plugin("WVW", specific=True)],
+            vehicle_info={"vin": "WVWZZZ1KZAW123456"},
+            connected=True,
+            filter_mode=FILTER_AUTO,
+        )
+        self.assertTrue(any("VAG" in (e.get("brand") or "") for e in entries))
+        self.assertIn("Auto-Filter", label)
+
+    @staticmethod
+    def _make_plugin(brand: str, specific: bool):
+        return {
+            "schema_version": 1,
+            "id": f"test.{brand.lower()}",
+            "name": f"{brand} Test",
+            "author": "Diagonal",
+            "license": "GPL-3.0",
+            "wmi": [brand] if specific else ["*"],
+            "ecus": [],
+            "dtcs": [],
+        }
+
     def test_bluetooth_gio_scan_and_no_dbus_dependency(self):
         yml_txt = open(os.path.join(ROOT_DIR, "io.github.ProfessionalOutsider.Diagonal.yml"), "r", encoding="utf-8").read()
         self.assertNotIn("dbus-python", yml_txt)
@@ -1410,10 +1438,9 @@ class FreezeHygieneAndSignatureTests(unittest.TestCase):
         self.assertEqual(APP_VERSION, "1.1.0")
         self.assertFalse(os.path.exists(os.path.join(ROOT_DIR, "plugins_pack")))
         self.assertTrue(os.path.isfile(os.path.join(ROOT_DIR, ".github", "workflows", "ci.yml")))
-        self.assertTrue(os.path.isfile(os.path.join(ROOT_DIR, ".github", "workflows", "docs.yml")))
-        self.assertTrue(os.path.isfile(os.path.join(ROOT_DIR, "mkdocs.yml")))
-        for doc_page in ("index.md", "installation.md", "sicherheit.md", "plugins.md"):
-            self.assertTrue(os.path.isfile(os.path.join(ROOT_DIR, "docs", doc_page)))
+        self.assertFalse(os.path.exists(os.path.join(ROOT_DIR, ".github", "workflows", "docs.yml")))
+        self.assertFalse(os.path.exists(os.path.join(ROOT_DIR, "mkdocs.yml")))
+        self.assertFalse(os.path.exists(os.path.join(ROOT_DIR, "docs")))
 
         win_txt = window_ui_text()
         self.assertIn("version=APP_VERSION", win_txt)

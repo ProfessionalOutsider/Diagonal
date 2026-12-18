@@ -19,7 +19,6 @@
   </description>
   <launchable type="desktop-id">io.github.ProfessionalOutsider.Diagonal.desktop</launchable>
   <url type="homepage">https://github.com/ProfessionalOutsider/Diagonal</url>
-  <url type="help">https://professionaloutsider.github.io/Diagonal/</url>
   <url type="bugtracker">https://github.com/ProfessionalOutsider/Diagonal/issues</url>
   <content_rating type="oars-1.1" />
   <releases>

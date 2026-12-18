@@ -5,6 +5,8 @@ gi.require_version("Adw", "1")
 from gi.repository import Gtk, Adw, GLib, Pango
 
 from protocol.ecu_catalog import (
+    FILTER_ALL,
+    FILTER_AUTO,
     build_merged_ecu_catalog,
     compute_entry_status_meta,
 )
@@ -32,10 +34,6 @@ TAB_SAFETY_COLORS = {
     "basic_setting": "amber",
     "coding": "red",
 }
-
-FILTER_AUTO = "__auto__"
-FILTER_ALL = "__all__"
-
 
 class EcuDiagnosticsPage(Gtk.Box):
     """

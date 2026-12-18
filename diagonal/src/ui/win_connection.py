@@ -256,6 +256,8 @@ class ConnectionMixin:
 
         self.bt_panel.append(self.list_scroll)
 
+        self._set_adapter_placeholder(_t("Noch nicht gescannt — Bluetooth-Adapter koppeln und „Scannen“ klicken."))
+
         box.append(self.bt_panel)
 
 
@@ -465,6 +467,8 @@ class ConnectionMixin:
 
         self.adapter_list.remove_all()
 
+        self._set_adapter_placeholder(_t("Suche gekoppelte Bluetooth-Geräte…"))
+
         self.status.set_text(_t("Suche gekoppelte Bluetooth-Geräte…"))
 
         threading.Thread(target=self._scan_bt_worker, daemon=True).start()
@@ -485,11 +489,28 @@ class ConnectionMixin:
             self.logger.log("ERR", _t("Bluetooth-Scan fehlgeschlagen: {0}", e))
 
             GLib.idle_add(self._populate_bt_devices, [], str(e))
+    def _set_adapter_placeholder(self, text: str):
+        first = self.adapter_list.get_row_at_index(0)
+        if first is not None and getattr(first, "is_placeholder", False):
+            self.adapter_list.remove(first)
+        if self.adapter_list.get_row_at_index(0) is None:
+            row = Gtk.ListBoxRow(sensitive=False)
+            row.is_placeholder = True
+            lbl = Gtk.Label(label=text, xalign=0, wrap=True, css_classes=["dim-label"])
+            lbl.set_margin_top(12)
+            lbl.set_margin_bottom(12)
+            lbl.set_margin_start(12)
+            lbl.set_margin_end(12)
+            row.set_child(lbl)
+            self.adapter_list.append(row)
+
     def _populate_bt_devices(self, devices, error):
 
         if error:
 
             self.status.set_text(_t('Scan-Fehler: {0}', error))
+
+            self._set_adapter_placeholder(_t("Keine Adapter verfügbar."))
 
             return False
 
@@ -497,7 +518,13 @@ class ConnectionMixin:
 
             self.status.set_text(_t("Keine gekoppelten Geräte gefunden."))
 
+            self._set_adapter_placeholder(_t("Keine gekoppelten Geräte gefunden."))
+
             return False
+
+        first = self.adapter_list.get_row_at_index(0)
+        if first is not None and getattr(first, "is_placeholder", False):
+            self.adapter_list.remove(first)
 
         first_row = None
 

@@ -4,7 +4,7 @@
 </div>
 
 > **Status: Beta**  
-> This repository is being prepared for its first public beta release. GitHub Actions (automated CI tests) and the live GitHub Pages documentation will go active once the repository is switched to **Public**.
+> This repository is being prepared for its first public beta release. GitHub Actions (automated CI tests) will go active once the repository is switched to **Public**.
 
 > **Transparency Note – Built with AI Assistance**  
 > Large parts of Diagonal's codebase, GTK4 UI implementation, test suite, and documentation were developed **with AI assistance**, guided by human vehicle diagnostics experience, architecture decisions, and manual hardware checks. Always start in the default **Read-Only** mode and review safety-relevant logic before connecting to a live vehicle.
@@ -13,7 +13,6 @@
 Works 100% offline with ELM327 / STN / vLinker / OBDLink adapters over Bluetooth RFCOMM, USB-Serial, and WiFi TCP.
 
 - **Bilingual UI (German & English):** Automatic Linux locale detection (`LC_ALL` / `LANG`) plus in-app switcher (`src/i18n/en.json`), activated on next launch.
-- **Documentation & Project Page:** <https://professionaloutsider.github.io/Diagonal/> (MkDocs source in [`diagonal/docs/`](diagonal/docs/index.md)).
 
 ---
 
@@ -34,7 +33,6 @@ diagonal/                  # Complete Diagonal v1.1.0 application source, Flatpa
 ├── src/                 # GTK4 / Libadwaita UI, OBD-II/UDS/GMLAN protocol, transport & i18n
 ├── tests/               # 50 automated unit, security, privacy, Flatpak & i18n tests
 ├── tools/diagonal_lint.py # Offline plugin schema & replay-fixture verifier
-├── docs/                # MkDocs documentation (German)
 └── build.sh             # Builds, installs & exports ./dist/diagonal.flatpak
 ```
 
@@ -59,13 +57,3 @@ cd diagonal
 python3 -m unittest discover -s tests -v
 python3 tools/diagonal_lint.py --replay tests/fixtures
 ```
-
----
-
-## Documentation Setup (GitHub Pages)
-
-Once the repository is public, [`.github/workflows/docs.yml`](.github/workflows/docs.yml) builds [`diagonal/mkdocs.yml`](diagonal/mkdocs.yml) automatically on push to `main`:
-
-1. Open **Settings → Pages** in your GitHub repository.
-2. Set **Source** to **GitHub Actions**.
-3. The documentation site will publish to `https://professionaloutsider.github.io/Diagonal/`.
