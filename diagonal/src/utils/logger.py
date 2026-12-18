@@ -371,13 +371,13 @@ class LoggingTransport:
     def __getattr__(self, name):
         return getattr(self._inner, name)
 
-    def connect(self, target):
+    def connect(self, target, *args, **kwargs):
         self._logger.log("INFO", _t("Verbinde Transport mit {0}...", target))
         t0 = time.monotonic()
         with self.lock:
             self._rtt_samples.clear()
             self.last_rtt_ms = None
-            res = self._inner.connect(target)
+            res = self._inner.connect(target, *args, **kwargs)
             self.last_io_ts = time.monotonic()
         dt = max(0, int((time.monotonic() - t0) * 1000))
         self._logger.log("INFO", _t("Transport geöffnet ({0} ms)", dt))

@@ -14,7 +14,8 @@ from utils.vin import extract_vin_model_code, extract_vin_year_code, is_valid_vi
 CODING_ENABLED_FOR_FREEZE = False
 
 TRUST_LABELS = {
-    "verified": ("Geprüft", "Fahrzeug- & Log-Beleg vorhanden"),
+    "verified": ("Selbst deklariert", "Plugin-Angabe ohne unabhängige Verifizierung"),
+    "self_declared": ("Selbst deklariert", "Plugin-Angabe ohne unabhängige Verifizierung"),
     "community": ("Community (Read-Only)", "Ungeprüft, nur lesend"),
     "experimental": ("Experimentell", "Unbestätigte aktive Funktion — standardmäßig ausgeblendet"),
 }
@@ -228,8 +229,11 @@ def lint_plugin(data: object, app_version: str = APP_VERSION) -> dict:
     analysis = analyze_plugin_safety(data)
     if analysis.get("mismatch"):
         warnings.append("Sicherheitsdeklaration 'read_only' weicht vom tatsächlichen Befehlsinhalt ab.")
-    if analysis.get("effective_level") in ("interactive", "write") and not has_real_verified_evidence(data.get("verified_on")):
-        warnings.append("Vertrauensstufe 'experimentell': Für Schreib-/Stellgliedfunktionen fehlt ein echter Fahrzeugbeleg.")
+    if analysis.get("effective_level") in ("interactive", "write"):
+        if not has_real_verified_evidence(data.get("verified_on")):
+            warnings.append("Vertrauensstufe 'experimentell': Für Schreib-/Stellgliedfunktionen fehlt ein deklarierter Fahrzeugbeleg.")
+        else:
+            warnings.append("Aktive Funktion ist nur selbst deklariert und wird standardmäßig ausgeblendet.")
     if analysis.get("blocked_cmds"):
         errors.append("Blockierte/ungültige Befehle gefunden: " + "; ".join(analysis["blocked_cmds"]))
 
@@ -300,7 +304,7 @@ def compute_plugin_sha256(plugin_data: dict) -> str:
 
 
 def has_real_verified_evidence(verified_on: object) -> bool:
-    """Prüft, ob verified_on echte Fahrzeug-/Adapter-/Log-Nachweise enthält (keine Demo-/Mustertexte)."""
+    """Prüft, ob verified_on plausible, nicht-demo Texte enthält; das ist keine unabhängige Verifizierung."""
     if not verified_on:
         return False
     if isinstance(verified_on, dict):
@@ -326,9 +330,9 @@ def has_real_verified_evidence(verified_on: object) -> bool:
 
 def get_plugin_trust_level(plugin_data: dict) -> str:
     """
-    Ermittelt die effektive Vertrauensstufe ('verified' | 'community' | 'experimental'):
-    Unbestätigte Stellglied-/Schreib-Plugins ohne echten Fahrzeugbeleg werden IMMER als
-    'experimental' eingestuft, auch wenn das JSON etwas anderes behauptet.
+    Ermittelt 'self_declared', 'community' oder 'experimental'.
+    Aktive Funktionen mit nur deklariertem Fahrzeugbeleg bleiben self_declared und werden
+    standardmäßig nicht als unabhängig verifiziert freigegeben.
     """
     analysis = (plugin_data or {}).get("_analysis") or analyze_plugin_safety(plugin_data)
     eff = analysis.get("effective_level", "read_only")
@@ -336,17 +340,19 @@ def get_plugin_trust_level(plugin_data: dict) -> str:
     declared_trust = str((plugin_data or {}).get("trust_level", "")).strip().lower()
 
     if eff in ("interactive", "write"):
-        if has_evidence and declared_trust in ("verified", ""):
-            return "verified"
-        if declared_trust == "community" and has_evidence:
-            return "community"
-        return "experimental"
+        if declared_trust == "experimental" or not has_evidence:
+            return "experimental"
+        return "self_declared"
 
     if declared_trust == "experimental":
         return "experimental"
     if has_evidence:
-        return "verified"
+        return "self_declared"
     return "community"
+
+
+def is_unconfirmed_trust(trust: str) -> bool:
+    return trust in ("experimental", "self_declared", "verified")
 
 
 def match_plugin_to_vehicle(
