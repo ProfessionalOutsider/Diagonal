@@ -2,6 +2,8 @@ import select
 import socket
 import time
 
+from transport.prompt_buffer import PromptBuffer
+
 
 MAX_RESPONSE_BYTES = 64 * 1024
 
@@ -24,6 +26,7 @@ class BluetoothRFCOMM:
         self.last_timed_out = False
         self.consecutive_timeouts = 0
         self._bus = None
+        self._prompt_buffer = PromptBuffer(MAX_RESPONSE_BYTES)
 
     def _get_managed_objects(self) -> dict:
         from gi.repository import Gio, GLib
@@ -121,12 +124,16 @@ class BluetoothRFCOMM:
         if not self.sock:
             raise TransportDisconnectedError("Bluetooth-Socket geschlossen.")
         self.last_timed_out = False
-        buf = b""
         deadline = time.monotonic() + timeout
         try:
-            while b">" not in buf:
+            while True:
+                response = self._prompt_buffer.pop()
+                if response is not None:
+                    self.consecutive_timeouts = 0
+                    return response
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
+                    self._prompt_buffer.clear()
                     self.last_timed_out = True
                     self.consecutive_timeouts += 1
                     if self.consecutive_timeouts >= self.MAX_CONSECUTIVE_TIMEOUTS:
@@ -140,12 +147,9 @@ class BluetoothRFCOMM:
                 if not chunk:
                     self.close()
                     raise TransportDisconnectedError("Verbindung vom Dongle getrennt (RFCOMM EOF).")
-                buf += chunk
-                if len(buf) > MAX_RESPONSE_BYTES:
-                    self.close()
-                    raise TransportDisconnectedError("Adapterantwort überschreitet das Größenlimit.")
-            self.consecutive_timeouts = 0
+                self._prompt_buffer.append(chunk)
         except socket.timeout:
+            self._prompt_buffer.clear()
             self.last_timed_out = True
             self.consecutive_timeouts += 1
             if self.consecutive_timeouts >= self.MAX_CONSECUTIVE_TIMEOUTS:
@@ -154,12 +158,14 @@ class BluetoothRFCOMM:
                     "Adapter antwortet nicht mehr (wiederholter Timeout)."
                 )
             return ""
+        except (OverflowError, ValueError) as exc:
+            self.close()
+            raise TransportDisconnectedError(str(exc)) from exc
         except TransportDisconnectedError:
             raise
         except OSError as exc:
             self.close()
             raise TransportDisconnectedError(f"Bluetooth-Verbindung verloren ({exc}).") from exc
-        return buf.decode(errors="replace").replace(">", "").strip()
 
     def send_uds(self, payload_hex):
         return self._send_at(payload_hex)
@@ -186,6 +192,7 @@ class BluetoothRFCOMM:
 
     def close(self):
         self.is_connected = False
+        self._prompt_buffer.clear()
         sock = self.sock
         self.sock = None
         if sock:

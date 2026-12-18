@@ -30,6 +30,7 @@ CHART_PALETTE = [
 
 
 from protocol.report_builder import ReportSection
+from utils.atomic import atomic_output_path
 from utils.i18n import _t
 
 
@@ -84,15 +85,15 @@ class _ReportDocument:
     def write_pdf(self, path: str):
         if os.path.islink(path):
             raise OSError(_t("Export über symbolischen Link aus Sicherheitsgründen blockiert."))
-        parent = os.path.dirname(os.path.abspath(path))
-        if parent:
-            os.makedirs(parent, exist_ok=True)
-        surf = cairo.PDFSurface(path, A4_W, A4_H)
-        cr = cairo.Context(surf)
-        for p in range(self.page_count):
-            self._render_all(cr, target_page=p)
-            cr.show_page()
-        surf.finish()
+        with atomic_output_path(path) as tmp_path:
+            surf = cairo.PDFSurface(tmp_path, A4_W, A4_H)
+            try:
+                cr = cairo.Context(surf)
+                for p in range(self.page_count):
+                    self._render_all(cr, target_page=p)
+                    cr.show_page()
+            finally:
+                surf.finish()
 
     def _collect_meta_pairs(self) -> tuple[list[str], list[str]]:
         cust_lines = []

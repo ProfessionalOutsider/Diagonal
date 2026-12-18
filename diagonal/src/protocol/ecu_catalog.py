@@ -138,13 +138,13 @@ def build_merged_ecu_catalog(
 
         for ecu_cfg in p.get("ecus", []):
             ename = str(ecu_cfg.get("name", p.get("name", "Steuergerät"))).strip()
-            tx = str(ecu_cfg.get("tx_id", "")).strip().upper() or "Auto"
+            tx = str(ecu_cfg.get("tx_id", "")).strip().upper() or "AUTO"
             rx = str(ecu_cfg.get("rx_id", "")).strip().upper()
             if "motor" in ename.lower() or "ecm" in ename.lower() or tx == "7E0":
                 ecm_entry["plugins"].append(p)
                 ecm_entry["ecus"].append(ecu_cfg)
                 continue
-            addr_key = f"{tx}_{rx}" if tx != "AUTO" else ename.lower()
+            addr_key = f"{tx}_{rx}" if tx != "AUTO" else f"{ename.lower()}_{rx.lower()}"
             existing_ent = by_addr.get(addr_key)
             if existing_ent is not None:
                 existing_ent["plugins"].append(p)
