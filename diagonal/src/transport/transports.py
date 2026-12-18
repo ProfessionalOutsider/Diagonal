@@ -6,7 +6,7 @@ import termios
 import time
 
 from transport.bluetooth_rfcomm import BluetoothRFCOMM, MAX_RESPONSE_BYTES, TransportDisconnectedError
-from transport.prompt_buffer import PromptBuffer
+from transport.prompt_buffer import PromptBuffer, reject_pending_input
 
 PROTOCOL_OPTIONS = [
     ("Automatisch (AT SP 0)", "0"),
@@ -73,6 +73,9 @@ class _BaseELMStreamTransport:
     def _raw_read_until_prompt(self, timeout: float) -> str:
         raise NotImplementedError
 
+    def _reject_pending_input(self):
+        raise NotImplementedError
+
     def _init_elm(self):
         self.last_timed_out = False
         self.consecutive_timeouts = 0
@@ -86,6 +89,12 @@ class _BaseELMStreamTransport:
         cleaned = validate_wire_command(cmd)
         if not self.is_connected:
             raise TransportDisconnectedError("Nicht mit Adapter verbunden.")
+        try:
+            self._prompt_buffer.ensure_ready()
+            self._reject_pending_input()
+        except (OSError, ValueError) as exc:
+            self.close()
+            raise TransportDisconnectedError(str(exc)) from exc
         try:
             self._raw_write((cleaned + "\r").encode("ascii"))
         except OSError as exc:
@@ -167,20 +176,29 @@ class USBSerialTransport(_BaseELMStreamTransport):
             raise TransportDisconnectedError("USB-Port geschlossen.")
         os.write(self.fd, data)
 
+    def _reject_pending_input(self):
+        reject_pending_input(
+            lambda: bool(select.select([self.fd], [], [], 0)[0]),
+            lambda: os.read(self.fd, 1024),
+        )
+
     def _raw_read_until_prompt(self, timeout: float = 2.0) -> str:
         if self.fd is None:
             raise TransportDisconnectedError("USB-Port geschlossen.")
         self.last_timed_out = False
         deadline = time.monotonic() + timeout
         try:
+            self._prompt_buffer.ensure_ready()
             while True:
                 response = self._prompt_buffer.pop()
                 if response is not None:
+                    self._reject_pending_input()
+                    self._prompt_buffer.reset()
                     self.consecutive_timeouts = 0
                     return response
                 rem = deadline - time.monotonic()
                 if rem <= 0:
-                    self._prompt_buffer.clear()
+                    self._prompt_buffer.mark_timeout()
                     self.last_timed_out = True
                     self.consecutive_timeouts += 1
                     if self.consecutive_timeouts >= self.MAX_CONSECUTIVE_TIMEOUTS:
@@ -207,7 +225,7 @@ class USBSerialTransport(_BaseELMStreamTransport):
             raise TransportDisconnectedError(f"USB-Verbindung verloren ({exc}).") from exc
 
     def check_socket_alive(self) -> bool:
-        if self.fd is None or not self.is_connected:
+        if self.fd is None or not self.is_connected or self._prompt_buffer.resync_required:
             return False
         if self.target and not os.path.exists(self.target):
             return False
@@ -219,7 +237,7 @@ class USBSerialTransport(_BaseELMStreamTransport):
 
     def close(self):
         self.is_connected = False
-        self._prompt_buffer.clear()
+        self._prompt_buffer.reset()
         fd = self.fd
         self.fd = None
         if fd is not None:
@@ -281,20 +299,29 @@ class WifiTCPTransport(_BaseELMStreamTransport):
             raise TransportDisconnectedError("WiFi-Socket geschlossen.")
         self.sock.sendall(data)
 
+    def _reject_pending_input(self):
+        reject_pending_input(
+            lambda: bool(select.select([self.sock], [], [], 0)[0]),
+            lambda: self.sock.recv(1024),
+        )
+
     def _raw_read_until_prompt(self, timeout: float = 2.0) -> str:
         if not self.sock:
             raise TransportDisconnectedError("WiFi-Socket geschlossen.")
         self.last_timed_out = False
         deadline = time.monotonic() + timeout
         try:
+            self._prompt_buffer.ensure_ready()
             while True:
                 response = self._prompt_buffer.pop()
                 if response is not None:
+                    self._reject_pending_input()
+                    self._prompt_buffer.reset()
                     self.consecutive_timeouts = 0
                     return response
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
-                    self._prompt_buffer.clear()
+                    self._prompt_buffer.mark_timeout()
                     self.last_timed_out = True
                     self.consecutive_timeouts += 1
                     if self.consecutive_timeouts >= self.MAX_CONSECUTIVE_TIMEOUTS:
@@ -308,7 +335,7 @@ class WifiTCPTransport(_BaseELMStreamTransport):
                     raise TransportDisconnectedError("WLAN-Dongle hat Verbindung getrennt (EOF).")
                 self._prompt_buffer.append(chunk)
         except socket.timeout:
-            self._prompt_buffer.clear()
+            self._prompt_buffer.mark_timeout()
             self.last_timed_out = True
             self.consecutive_timeouts += 1
             if self.consecutive_timeouts >= self.MAX_CONSECUTIVE_TIMEOUTS:
@@ -325,7 +352,7 @@ class WifiTCPTransport(_BaseELMStreamTransport):
             raise TransportDisconnectedError(f"WLAN-Verbindung verloren ({exc}).") from exc
 
     def check_socket_alive(self) -> bool:
-        if not self.sock or not self.is_connected:
+        if not self.sock or not self.is_connected or self._prompt_buffer.resync_required:
             return False
         try:
             if self.sock.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR) != 0:
@@ -345,7 +372,7 @@ class WifiTCPTransport(_BaseELMStreamTransport):
 
     def close(self):
         self.is_connected = False
-        self._prompt_buffer.clear()
+        self._prompt_buffer.reset()
         sock = self.sock
         self.sock = None
         if sock:

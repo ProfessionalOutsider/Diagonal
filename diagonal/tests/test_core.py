@@ -64,6 +64,7 @@ from protocol.plugin_loader import (
     execute_actuator_action,
     extract_vin_wmi,
     get_plugin_trust_level,
+    is_unconfirmed_trust,
     has_real_verified_evidence,
     inspect_plugin_file,
     inspect_plugin_folder,
@@ -361,7 +362,11 @@ class TrustModelAndVehicleMatchingTests(unittest.TestCase):
         verified_plugin = dict(demo_act_plugin)
         verified_plugin["verified_on"] = ["Seat Exeo 2.0 TDI (STN1110, Log 2026-12-08)"]
         self.assertTrue(has_real_verified_evidence(verified_plugin["verified_on"]))
-        self.assertEqual(get_plugin_trust_level(verified_plugin), "verified")
+        self.assertEqual(get_plugin_trust_level(verified_plugin), "self_declared")
+        community_plugin = dict(verified_plugin, trust_level="community")
+        self.assertEqual(get_plugin_trust_level(community_plugin), "self_declared")
+        self.assertTrue(is_unconfirmed_trust("self_declared"))
+        self.assertTrue(is_unconfirmed_trust("verified"))
 
         h1 = compute_plugin_sha256(verified_plugin)
         h2 = compute_plugin_sha256(dict(verified_plugin, _path="/tmp/foo.json"))
@@ -1851,19 +1856,57 @@ class SafetyReviewRegressionTests(unittest.TestCase):
             def close(self):
                 pass
 
+        import socket
+
         for transport, method in (
             (BluetoothRFCOMM(), "_read_response"),
             (WifiTCPTransport(), "_raw_read_until_prompt"),
         ):
-            transport.sock = FakeSocket([b"41 0D 00>\r\n"])
-            transport.is_connected = True
-            self.assertEqual(getattr(transport, method)(timeout=0.1), "41 0D 00")
+            left, right = socket.socketpair()
+            try:
+                transport.sock = left
+                transport.is_connected = True
+                right.sendall(b"41 0D 00>\r\n")
+                self.assertEqual(getattr(transport, method)(timeout=0.1), "41 0D 00")
+            finally:
+                left.close()
+                right.close()
 
         bt = BluetoothRFCOMM()
         bt.sock = FakeSocket([b"41 0D 00>41 0D 1E>"])
         bt.is_connected = True
         with self.assertRaises(TransportDisconnectedError):
             bt._read_response(timeout=0.1)
+
+        for transport, read_method in (
+            (BluetoothRFCOMM(), "_read_response"),
+            (WifiTCPTransport(), "_raw_read_until_prompt"),
+        ):
+            left, right = socket.socketpair()
+            try:
+                transport.sock = left
+                transport.is_connected = True
+                right.sendall(b"first>")
+                self.assertEqual(getattr(transport, read_method)(timeout=0.1), "first")
+                right.sendall(b"second>")
+                with self.assertRaises(TransportDisconnectedError):
+                    transport.send_uds("AT RV")
+            finally:
+                left.close()
+                right.close()
+
+            left, right = socket.socketpair()
+            try:
+                transport.sock = left
+                transport.is_connected = True
+                self.assertEqual(getattr(transport, read_method)(timeout=0.001), "")
+                self.assertTrue(transport.last_timed_out)
+                right.sendall(b">")
+                with self.assertRaises(TransportDisconnectedError):
+                    transport.send_uds("AT RV")
+            finally:
+                left.close()
+                right.close()
 
     def test_logging_transport_connect_forwards_kwargs(self):
         class Inner:
@@ -1897,13 +1940,13 @@ class SafetyReviewRegressionTests(unittest.TestCase):
     def test_auto_address_keys_are_distinct(self):
         from protocol.ecu_catalog import FILTER_ALL, build_merged_ecu_catalog
 
-        def plugin(name, rx):
+        def plugin(plugin_id, rx):
             return {
                 "schema_version": 1,
-                "id": name,
-                "name": name,
+                "id": plugin_id,
+                "name": plugin_id,
                 "wmi": ["*"],
-                "ecus": [{"name": name, "tx_id": "", "rx_id": rx}],
+                "ecus": [{"name": "ABS", "tx_id": "", "rx_id": rx}],
             }
 
         entries, _ = build_merged_ecu_catalog(
@@ -1912,12 +1955,14 @@ class SafetyReviewRegressionTests(unittest.TestCase):
         )
         auto_entries = [entry for entry in entries if entry["addr"] == "AUTO"]
         self.assertEqual(len(auto_entries), 2)
+        self.assertEqual({entry["key"] for entry in auto_entries}, {"ecu_abs_643", "ecu_abs_644"})
 
     def test_trust_label_is_honest(self):
         from protocol.plugin_loader import TRUST_LABELS
 
+        self.assertEqual(TRUST_LABELS["self_declared"][0], "Selbst deklariert")
         self.assertEqual(TRUST_LABELS["verified"][0], "Selbst deklariert")
-        self.assertNotEqual(TRUST_LABELS["verified"][0], "Geprüft")
+        self.assertNotEqual(TRUST_LABELS["self_declared"][0], "Geprüft")
 
     def test_session_permissions_and_unique_folders(self):
         with tempfile.TemporaryDirectory() as cfg_dir, tempfile.TemporaryDirectory() as export_dir:
@@ -1955,6 +2000,22 @@ class SafetyReviewRegressionTests(unittest.TestCase):
                     pass
             with open(target, "r", encoding="utf-8") as fh:
                 self.assertEqual(fh.read(), "keep")
+
+            race_path = os.path.join(tmp, "race.txt")
+            with self.assertRaises(OSError):
+                with atomic_output_path(race_path) as secure_path:
+                    tmp_name = next(
+                        name for name in os.listdir(tmp)
+                        if name.startswith("race.txt.tmp.")
+                    )
+                    tmp_path = os.path.join(tmp, tmp_name)
+                    os.unlink(tmp_path)
+                    os.symlink(target, tmp_path)
+                    with open(secure_path, "w", encoding="utf-8") as fh:
+                        fh.write("overwritten")
+            with open(target, "r", encoding="utf-8") as fh:
+                self.assertEqual(fh.read(), "keep")
+            self.assertFalse(os.path.lexists(race_path))
 
     def test_ui_safety_guards_are_wired(self):
         def read(rel):

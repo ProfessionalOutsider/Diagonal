@@ -265,7 +265,7 @@ def show_plugin_install_preview(
         _st_code, st_label = cand_status.get(str(p.get("id", "")), ("new", "Neu"))
         grp.add(Adw.ActionRow(title=_t("Installationsstatus"), subtitle=_esc(st_label)))
         grp.add(Adw.ActionRow(title=_t("Autor &amp; ID"), subtitle=_esc(f"{p.get('author', _t('Unbekannt'))} • {p.get('id', '')}")))
-        trust = p.get("_trust_level") or get_plugin_trust_level(p)
+        trust = get_plugin_trust_level(p)
         t_lbl, t_desc = TRUST_LABELS.get(trust, ("Community", ""))
         sha_short = (p.get("_sha256") or compute_plugin_sha256(p))[:12]
         grp.add(Adw.ActionRow(title=_t("Benötigter Fahrzeug-Bus"), subtitle=_esc(bus_txt)))
@@ -375,7 +375,7 @@ class PluginManagerDialog(Adw.Dialog):
 
     def _make_row(self, p: dict, deletable: bool):
         analysis = p.get("_analysis") or analyze_plugin_safety(p)
-        trust = p.get("_trust_level") or get_plugin_trust_level(p)
+        trust = get_plugin_trust_level(p)
         t_lbl, _td = TRUST_LABELS.get(trust, ("Community", ""))
         bus = BUS_LABELS.get(p.get("required_bus", "hs_can"), "HS-CAN")
         row = Adw.ActionRow(
@@ -401,7 +401,7 @@ class PluginManagerDialog(Adw.Dialog):
 
     def _show_info(self, p: dict):
         analysis = p.get("_analysis") or analyze_plugin_safety(p)
-        trust = p.get("_trust_level") or get_plugin_trust_level(p)
+        trust = get_plugin_trust_level(p)
         t_lbl, t_desc = TRUST_LABELS.get(trust, ("Community", ""))
         sha_short = (p.get("_sha256") or compute_plugin_sha256(p))[:16]
         ecus_txt = "\n".join(
