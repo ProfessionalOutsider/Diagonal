@@ -3,27 +3,30 @@
   <h1>Diagonal</h1>
 </div>
 
-**Diagonal is an experimental vehicle-diagnostics application for Linux.**
+**Welcome to Diagonal!**
 
-Diagonal reads diagnostic data through compatible ELM327, STN, vLinker, and OBDLink adapters and displays it in a GTK4/libadwaita interface. It is under development; supported functions depend on the vehicle, adapter, and ECU.
+Diagonal is an experimental vehicle-diagnostics application for Linux. It provides a GTK4/libadwaita interface for reading diagnostic data through compatible ELM327, STN, vLinker, and OBDLink adapters.
 
 ![Diagonal window](diagonal/docs/images/diagonal-window.png)
 
-> **Status: Beta / development.** Development has used AI assistance. Always start in **Read-Only** mode and review the [safety documentation](diagonal/docs/sicherheit.md) before connecting to a vehicle.
+> **Status: Beta / development.** The project is being prepared for public release. Supported functions depend on the vehicle, adapter, and ECU. Development has used AI assistance; always start in **Read-Only** mode and review the [safety documentation](diagonal/docs/sicherheit.md) before connecting to a vehicle.
 
 ## What it can do
 
-- View live data and diagnostic trouble codes
-- Record drives to CSV and view them offline
+- Explore live data and diagnostic trouble codes
+- Record drives to CSV and revisit them offline
 - Create PDF reports
 - Import external diagnostic plugins as JSON or ZIP
 
+## New here?
+
+Start with the [getting started guide](diagonal/docs/erste-schritte.md), then read the [safety notes](diagonal/docs/sicherheit.md) before connecting a vehicle.
+
 ## Safety and privacy
 
-Diagonal starts in **Read-Only** mode. Coding writes (`2E`/`3B`) are disabled in this version. Data is stored locally; there is no cloud service or telemetry.
+Diagonal starts in **Read-Only** mode. Coding writes (`2E`/`3B`) are disabled in this version. Data is stored locally; the application itself has no cloud service or telemetry.
 
 - [Documentation](https://professionaloutsider.github.io/Diagonal/)
-- [Getting started](diagonal/docs/erste-schritte.md)
 - [Installation and adapters](diagonal/docs/installation.md)
 
 ---
