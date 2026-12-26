@@ -6,6 +6,10 @@ MAX_RECORDED_SAMPLES = 50000
 BAUD_OPTIONS = ["38400", "115200", "500000", "9600"]
 
 APP_CSS = """
+:root {
+    --accent-bg-color: var(--accent-blue);
+    --accent-fg-color: #ffffff;
+}
 .volt-badge {
     border-radius: 999px;
     padding: 4px 11px;
@@ -95,7 +99,7 @@ APP_CSS = """
     font-size: smaller;
     font-weight: 600;
 }
-.ecu-chip-blue  { background-color: alpha(@accent_color, 0.16); color: @accent_color; }
+.ecu-chip-blue  { background-color: color-mix(in srgb, var(--accent-color) 16%, transparent); color: var(--accent-color); }
 .ecu-chip-green { background-color: alpha(@success_color, 0.16); color: @success_color; }
 .ecu-chip-amber { background-color: alpha(@warning_color, 0.18); color: @warning_color; }
 .ecu-chip-red   { background-color: alpha(@error_color, 0.16); color: @error_color; }
