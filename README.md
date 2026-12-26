@@ -5,18 +5,18 @@
 
 **Welcome to Diagonal!**
 
-Diagonal is an experimental vehicle-diagnostics application for Linux. It provides a GTK4/libadwaita interface for reading diagnostic data through compatible ELM327, STN, vLinker, and OBDLink adapters.
+Diagonal is an experimental vehicle-diagnostics app for Linux. It provides a GTK4/libadwaita interface for compatible ELM327, STN, vLinker, and OBDLink adapters. Features depend on your vehicle, adapter, and ECU.
 
 ![Diagonal window](diagonal/docs/images/diagonal-window.png)
 
-> **Status: Beta / development.** The project is being prepared for public release. Supported functions depend on the vehicle, adapter, and ECU. Development has used AI assistance; always start in **Read-Only** mode and review the [safety documentation](diagonal/docs/sicherheit.md) before connecting to a vehicle.
+> **Status: Beta / development.** Development has used AI assistance. Always start in **Read-Only** mode and review the [safety documentation](diagonal/docs/sicherheit.md) before connecting to a vehicle.
 
-## What it can do
+## A quick look
 
-- Explore live data and diagnostic trouble codes
-- Record drives to CSV and revisit them offline
+- View live data and trouble codes
+- Save drives as CSV and review them offline
 - Create PDF reports
-- Import external diagnostic plugins as JSON or ZIP
+- Import external plugins as JSON or ZIP
 
 ## New here?
 
@@ -24,7 +24,7 @@ Start with the [getting started guide](diagonal/docs/erste-schritte.md), then re
 
 ## Safety and privacy
 
-Diagonal starts in **Read-Only** mode. Coding writes (`2E`/`3B`) are disabled in this version. Data is stored locally; the application itself has no cloud service or telemetry.
+Diagonal starts in **Read-Only** mode. Coding writes (`2E`/`3B`) are disabled in this version. Data is stored locally.
 
 - [Documentation](https://professionaloutsider.github.io/Diagonal/)
 - [Installation and adapters](diagonal/docs/installation.md)
@@ -38,7 +38,7 @@ diagonal/                  # Application source, Flatpak manifest & tests
 ├── src/                 # GTK4 / Libadwaita UI, OBD-II/UDS/GMLAN protocol, transport & i18n
 ├── tests/               # Unit, security, privacy, Flatpak & i18n tests
 ├── tools/diagonal_lint.py # Offline plugin schema & replay-fixture verifier
-├── docs/                # MkDocs documentation (German)
+├── docs/                # MkDocs documentation (English)
 └── build.sh             # Builds, installs & exports ./dist/diagonal.flatpak
 ```
 
