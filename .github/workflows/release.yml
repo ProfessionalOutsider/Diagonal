@@ -87,10 +87,17 @@ jobs:
           gpg-sign: ${{ steps.beta.outputs.key_id }}
           upload-artifact: false
 
+      - name: Install Docker binaries for QEMU
+        run: |
+          curl -fsSL https://download.docker.com/linux/static/stable/x86_64/docker-26.0.0.tgz --output ./docker.tgz
+          tar -xzf ./docker.tgz
+          mv docker/* /usr/bin
+          rm -rf docker ./docker.tgz
+
       - name: Set up QEMU for arm64
-        uses: docker/setup-qemu-action@v3
+        uses: docker/setup-qemu-action@v4
         with:
-          platforms: linux/arm64
+          platforms: arm64
 
       - name: Build arm64 Flatpak bundle
         uses: flatpak/flatpak-github-actions/flatpak-builder@v6
