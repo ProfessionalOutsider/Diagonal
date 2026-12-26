@@ -4,6 +4,10 @@
 
 Diagonal is an experimental vehicle-diagnostics application for Linux. It provides a GTK4/libadwaita interface for reading diagnostic data through compatible ELM327, STN, vLinker, and OBDLink adapters.
 
+<p align="center">
+  <img src="icons/io.github.ProfessionalOutsider.Diagonal.png" alt="Diagonal logo" width="96">
+</p>
+
 ![Diagonal window](docs/images/diagonal-window.png)
 
 > **Status: Still in Work (Beta).** The project is being prepared for public release. Development has used AI assistance; always start in **Read-Only** mode and review the [safety documentation](docs/sicherheit.md) before connecting to a vehicle.
