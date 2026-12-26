@@ -1,6 +1,6 @@
 # Community plugins
 
-Diagonal does **not** include vehicle-specific plugins in this repository. Plugins are external, community-provided add-ons and are not maintained or endorsed by the Diagonal project.
+Diagonal does **not** include vehicle-specific plugins in this repository. Plugins are external, community-provided add-ons and are not maintained by the Diagonal project.
 
 If you use a community plugin:
 
@@ -13,4 +13,8 @@ If you use a community plugin:
 
 - Use only invented test VINs in `fixtures`. Never publish real VINs or vehicle data.
 
-The linter can help identify read-only and interactive actions, but it does not make a plugin safe or endorsed. Community plugins are used at your own risk.
+The linter can help identify read-only and interactive actions, but it does not guarantee safety. Please review community plugins carefully before use.
+
+## Experimental plugins
+
+Experimental plugins are hidden by default. Enable **Settings → Language, Theme & Developer → Developer options → Show experimental actuator plugins** to show them. Safety checks still apply.

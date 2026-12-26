@@ -550,7 +550,7 @@ class TrustModelAndVehicleMatchingTests(unittest.TestCase):
         self.assertIn("Version 3", lic_txt)
 
         win_txt = window_ui_text()
-        for tok in ("@success_color", "@warning_color", "@error_color", "@accent_color", "font-size: smaller", "#1b6e45"):
+        for tok in ("@success_color", "@warning_color", "@error_color", "var(--accent-color)", "--accent-bg-color: var(--accent-blue)", "--accent-fg-color: #ffffff", "font-size: smaller", "#1b6e45"):
             self.assertIn(tok, win_txt)
         for bad_css in ("12px", "12.5px", "#1a4a9a", "#1b5e2a", "#7a4a00", "#962218", "#8a5300"):
             self.assertNotIn(bad_css, win_txt)
