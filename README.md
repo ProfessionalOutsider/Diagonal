@@ -16,7 +16,7 @@ Diagonal is an experimental vehicle-diagnostics app for Linux. It provides a GTK
 - View live data and trouble codes
 - Save drives as CSV and review them offline
 - Create PDF reports
-- Import external plugins as JSON or ZIP
+- Import external community plugins as JSON or ZIP (not bundled)
 
 ## New here?
 
@@ -25,6 +25,8 @@ Start with the [getting started guide](diagonal/docs/erste-schritte.md), then re
 ## Safety and privacy
 
 Diagonal starts in **Read-Only** mode. Coding writes (`2E`/`3B`) are disabled in this version. Data is stored locally.
+
+> **Disclaimer:** Diagonal is provided "as is," without warranty. Use it at your own risk; to the extent permitted by law, the authors are not liable for damage resulting from its use. Always back up your data and start in **Read-Only** mode.
 
 - [Documentation](https://professionaloutsider.github.io/Diagonal/)
 - [Installation and adapters](diagonal/docs/installation.md)
