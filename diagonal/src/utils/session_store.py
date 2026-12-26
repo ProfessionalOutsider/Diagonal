@@ -406,8 +406,7 @@ class SessionStore:
         if not folder or not exp_root or os.path.islink(folder) or not os.path.isdir(folder):
             return False
         marker = os.path.join(folder, ".diagonal_session")
-        legacy_marker = os.path.join(folder, ".blueobd_session")
-        if (not os.path.isfile(marker) or os.path.islink(marker)) and (not os.path.isfile(legacy_marker) or os.path.islink(legacy_marker)):
+        if not os.path.isfile(marker) or os.path.islink(marker):
             return False
         try:
             real_root = os.path.realpath(exp_root)
