@@ -1,19 +1,19 @@
-# Erste Schritte
+# Getting started
 
-Diagonal ist noch in Entwicklung. Die genaue Unterstützung hängt von Fahrzeug, Adapter und Steuergerät ab.
+Diagonal is under development. Supported functions depend on the vehicle, adapter, and ECU.
 
-## Adapter verbinden
+## Connect an adapter
 
-1. Adapter nach Herstelleranleitung mit Linux verbinden.
-2. In Diagonal unter „Verbindung“ Adapter und Protokoll auswählen.
-3. Verbindung testen und bei Bedarf den Demo-Modus verwenden.
+1. Connect the adapter to Linux according to its instructions.
+2. Open **Connection** and select the adapter and protocol.
+3. Test the connection or use demo mode.
 
-## Diagnose-Ansicht
+## Start a diagnosis
 
-- Unter „Steuergeräte“ werden Identifikation und Fehlercodes angezeigt, sofern das Steuergerät dies unterstützt.
-- Unter „Dashboard“ können LIVE-Werte und Aufzeichnungen angezeigt werden.
-- Exporte und Logs werden lokal gespeichert.
+- Use **Vehicle** to enter or verify vehicle/VIN details.
+- Use **ECUs** and **Faults** to read supported diagnostic data.
+- See the [tab overview](index.md#tabs-at-a-glance) for all tabs.
 
-## Sicherheit
+## Safety
 
-Der Standardmodus ist **„Nur lesend“**. Für aktive Tests ist eine ausdrückliche Freigabe erforderlich; Codierung ist in dieser Version deaktiviert. Details stehen in der [Sicherheitsdoku](sicherheit.md).
+Diagonal starts in **Read-Only** mode. Active tests require explicit approval; coding is disabled in this version. Read the [safety documentation](sicherheit.md) before connecting to a vehicle.
