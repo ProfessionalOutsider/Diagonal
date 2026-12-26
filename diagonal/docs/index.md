@@ -2,7 +2,7 @@
 
 **Welcome to Diagonal!**
 
-Diagonal is an experimental vehicle-diagnostics application for Linux. It reads OBD-II/UDS data through compatible ELM327, STN, vLinker, and OBDLink adapters and displays it in a GTK4/libadwaita interface.
+Diagonal is an experimental vehicle-diagnostics app for Linux. It displays diagnostic data from compatible adapters in a GTK4/libadwaita interface. Features depend on your vehicle, adapter, and ECU.
 
 <p align="center">
   <img src="images/diagonal-logo.png" alt="Diagonal logo" width="96">
@@ -14,22 +14,22 @@ Diagonal is an experimental vehicle-diagnostics application for Linux. It reads 
 
 | Tab | What it does |
 | :--- | :--- |
-| **Connection** | Select an adapter and protocol, test the connection, or start demo mode. |
-| **Vehicle** | Enter or verify vehicle/VIN details and manage the diagnostic session. |
-| **ECUs** | Read ECU identification and diagnostic data, if supported. |
-| **Faults** | Read trouble codes; clearing them requires the applicable safety checks. |
-| **Dashboard** | View live values and drive recordings. |
-| **Log** | View diagnostic messages and save or export logs. |
+| **Connection** | Choose an adapter and protocol, or try demo mode. |
+| **Vehicle** | Enter vehicle details and manage the session. |
+| **ECUs** | View ECU information and diagnostic data. |
+| **Faults** | View trouble codes. Clearing requires safety checks. |
+| **Dashboard** | View live values and recordings. |
+| **Log** | View and export diagnostic logs. |
 
 ## New here?
 
-Start with [Getting started](erste-schritte.md). Before connecting to a vehicle, please read the [safety notes](sicherheit.md).
+Start with [Getting started](erste-schritte.md). Read the [safety notes](sicherheit.md) before connecting a vehicle.
 
 ## Safety and privacy
 
-Diagonal starts in **Read-Only** mode. Active functions require explicit approval; coding writes (`2E`/`3B`) are disabled in this version. Data is stored locally; the application itself has no cloud service or telemetry.
+Diagonal starts in **Read-Only** mode. Coding writes (`2E`/`3B`) are disabled in this version. Data is stored locally.
 
-> **Beta / development:** Diagonal is being prepared for public release. Supported functions depend on the vehicle, adapter, and ECU. Please start in **Read-Only** mode.
+> **Beta / development:** Features and vehicle support vary. Please test carefully in **Read-Only** mode.
 
 ## More documentation
 
