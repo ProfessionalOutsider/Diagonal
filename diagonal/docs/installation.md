@@ -44,5 +44,5 @@ Log out and back in afterward.
 
 ## Supported adapter chipsets
 
-- Well-tested chipsets: **OBDLink / STN11xx / STN21xx**, **vLinker**, and original **ELM327** (`v1.4`+).
+- Commonly used chipsets: **OBDLink / STN11xx / STN21xx**, **vLinker**, and original **ELM327** (`v1.4`+).
 - Inexpensive clone adapters with faulty `v2.1` firmware may return incomplete responses. Diagonal shows connection quality and timing on the Connection page.
