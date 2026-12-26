@@ -56,7 +56,7 @@ flatpak run io.github.ProfessionalOutsider.Diagonal
 
 ### Automated Flatpak Releases
 
-The [Flatpak Release workflow](.github/workflows/release.yml) builds the bundle on `main` pushes, `v*` tags, and manual runs. It creates a **draft GitHub release**; publishing the draft remains a manual step.
+The [Flatpak Release workflow](.github/workflows/release.yml) builds bundles on `main` pushes, `v*` tags, and manual runs. It creates a **draft GitHub release**; publishing the draft remains a manual step. With the beta signing secrets configured, it also packages a signed multi-architecture OSTree repository for GitHub Pages under `/beta/`. See [Beta updates](diagonal/docs/installation.md#beta-updates-flatpak-repository).
 
 ### Run Tests & Plugin Linter
 
