@@ -13,7 +13,6 @@ jobs:
   build-flatpak:
     outputs:
       version: ${{ steps.bundle.outputs.version }}
-      file: ${{ steps.bundle.outputs.file }}
       beta_enabled: ${{ steps.beta.outputs.enabled }}
     runs-on: ubuntu-latest
     container:
@@ -76,14 +75,34 @@ jobs:
           ostree --repo=repo config set core.min-free-space-size 100MB
           df -h /
 
-      - name: Build Flatpak bundle
+      - name: Build x86_64 Flatpak bundle
         uses: flatpak/flatpak-github-actions/flatpak-builder@v6
         with:
-          bundle: diagonal.flatpak
+          bundle: diagonal-x86_64.flatpak
           manifest-path: diagonal/io.github.ProfessionalOutsider.Diagonal.yml
           repository-url: https://flathub.org/repo/flathub.flatpakrepo
           branch: master
+          arch: x86_64
           repo-dir: repo
+          gpg-sign: ${{ steps.beta.outputs.key_id }}
+          upload-artifact: false
+
+      - name: Set up QEMU for arm64
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: linux/arm64
+
+      - name: Build arm64 Flatpak bundle
+        uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: diagonal-aarch64.flatpak
+          manifest-path: diagonal/io.github.ProfessionalOutsider.Diagonal.yml
+          repository-url: https://flathub.org/repo/flathub.flatpakrepo
+          branch: master
+          arch: aarch64
+          repo-dir: repo
+          build-dir: flatpak_app_aarch64
+          state-dir: .flatpak-builder-aarch64
           gpg-sign: ${{ steps.beta.outputs.key_id }}
           upload-artifact: false
 
@@ -106,13 +125,18 @@ jobs:
 
           if [ "$BETA_ENABLED" = "true" ]; then
             flatpak build-update-repo --gpg-sign="$KEY_ID" --generate-static-deltas repo/
-            rm -f diagonal.flatpak
-            flatpak build-bundle \
-              --gpg-sign="$KEY_ID" \
-              --repo-url="$BETA_REPO_URL" \
-              --runtime-repo="$RUNTIME_REPO_URL" \
-              --arch=x86_64 \
-              repo/ "diagonal-${VERSION}.flatpak" io.github.ProfessionalOutsider.Diagonal master
+            rm -f diagonal-x86_64.flatpak diagonal-aarch64.flatpak
+            build_bundle() {
+              local arch="$1"
+              flatpak build-bundle \
+                --gpg-sign="$KEY_ID" \
+                --repo-url="$BETA_REPO_URL" \
+                --runtime-repo="$RUNTIME_REPO_URL" \
+                --arch="$arch" \
+                repo/ "diagonal-${VERSION}-${arch}.flatpak" io.github.ProfessionalOutsider.Diagonal master
+            }
+            build_bundle x86_64
+            build_bundle aarch64
 
             rm -rf beta-meta
             mkdir -p beta-meta
@@ -145,13 +169,13 @@ jobs:
             cp -a repo beta-package/repo
             cp -a beta-meta beta-package/beta-meta
           else
-            mv diagonal.flatpak "diagonal-${VERSION}.flatpak"
+            mv diagonal-x86_64.flatpak "diagonal-${VERSION}-x86_64.flatpak"
+            mv diagonal-aarch64.flatpak "diagonal-${VERSION}-aarch64.flatpak"
             mkdir -p beta-package/beta-meta
             echo "false" > beta-package/beta-meta/enabled
           fi
 
           tar -czf diagonal-beta-package.tar.gz -C beta-package .
-          echo "file=diagonal-${VERSION}.flatpak" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Save beta repository cache
@@ -194,4 +218,4 @@ jobs:
           draft: true
           generate_release_notes: true
           name: Diagonal ${{ needs.build-flatpak.outputs.version }}
-          files: release/${{ needs.build-flatpak.outputs.file }}
+          files: "release/*.flatpak"

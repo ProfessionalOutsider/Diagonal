@@ -49,7 +49,7 @@ Log out and back in afterward.
 
 ## Beta updates (Flatpak repository)
 
-After the beta repository has been published, add it once:
+The beta repository and release bundles include **x86_64** and **aarch64** builds. After the beta repository has been published, add it once:
 
 ```bash
 flatpak remote-add --user diagonal-beta https://professionaloutsider.github.io/Diagonal/beta/diagonal-beta.flatpakrepo
