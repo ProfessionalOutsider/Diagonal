@@ -1,23 +1,25 @@
-# Diagonal – Offline Vehicle Diagnostics for Linux
+# Diagonal
 
-> **Status: Still in Work (Work in Progress / Early Preview)**  
-> Actively prepared for public release. GitHub Actions CI & GitHub Pages documentation activate once the repository is switched to **Public**.
+**Diagonal is an experimental vehicle-diagnostics application for Linux.**
 
-> **Built with AI Assistance:** Large parts of Diagonal's codebase, GTK4 UI, automated tests, and documentation were created **with AI assistance** under human direction and vehicle-testing oversight. Always test carefully in **Read-Only** mode first.
+Diagonal reads diagnostic data through compatible ELM327, STN, vLinker, and OBDLink adapters and displays it in a GTK4/libadwaita interface. It is under development; supported functions depend on the vehicle, adapter, and ECU.
 
-**Diagonal v1.1.0** is an open-source GTK4 / Libadwaita OBD-II, CAN, UDS, and KWP2000 diagnostic suite for Linux (`GPL-3.0-or-later`). Works 100% offline with ELM327 / STN / vLinker / OBDLink adapters over Bluetooth RFCOMM, USB-Serial, and WiFi TCP. Includes full **German & English** UI support (`src/i18n/en.json`) with automatic Linux locale detection and in-app language switching (applied on next launch).
+![Diagonal window](docs/images/diagonal-window.png)
+
+> **Status: Still in Work (Beta).** Development has used AI assistance. Always start in **Read-Only** mode and review the [safety documentation](docs/sicherheit.md) before connecting to a vehicle.
+
+## What it can do
+
+- View live data and diagnostic trouble codes
+- Record drives to CSV and view them offline
+- Create PDF reports
+- Import external diagnostic plugins as JSON or ZIP
+
+## Safety and privacy
+
+Diagonal starts in **Read-Only** mode. Coding writes (`2E`/`3B`) are disabled in this version. Data is stored locally; there is no cloud service or telemetry.
 
 **Documentation & Project Page:** <https://professionaloutsider.github.io/Diagonal/> (source in `docs/` + `mkdocs.yml`).
-
----
-
-## Features
-
-- **Universal OBD-II & DTCs:** Live PID dashboard, Readiness monitors, DTC reading & clearing, Freeze Frame data.
-- **CSV Drive Recording & Offline Viewer:** Live PID recording, interactive non-jumping crosshair (`Fadenkreuz`) toggle, time-axis switch (`s` / `min`), A4 PDF report export.
-- **Safety-First ECU Plugins:** Diagonal ships **without proprietary or vehicle-specific plugins** (`v1.1.0` is plugin-free). External JSON/ZIP diagnostic plugins can be imported and checked via `tools/diagonal_lint.py` before use.
-- **Fail-Closed Architecture:** Read-only mode enabled by default; actuator tests verify live VIN, battery voltage, and 0 km/h speed with mandatory session reset in `finally`. Coding writes (`2E`/`3B`) are disabled in `v1.1.0`.
-- **Privacy by Default:** Local session archive and optional VIN/MAC redaction for log exports.
 
 ## Build (Flatpak)
 
