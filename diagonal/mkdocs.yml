@@ -1,5 +1,5 @@
 site_name: Diagonal
-site_description: Freie Offline-Fahrzeugdiagnose für Linux (OBD-II / CAN / UDS / KWP)
+site_description: Experimentelle Diagnose-Anwendung für Linux mit OBD-II-/UDS-Unterstützung
 site_url: https://professionaloutsider.github.io/Diagonal/
 repo_url: https://github.com/ProfessionalOutsider/Diagonal
 repo_name: ProfessionalOutsider/Diagonal
@@ -36,6 +36,7 @@ markdown_extensions:
 
 nav:
   - Start: index.md
+  - Erste Schritte: erste-schritte.md
   - Installation & Adapter: installation.md
   - Sicherheit (Fail-Closed): sicherheit.md
   - Plugins erstellen: plugins.md
