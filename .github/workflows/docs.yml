@@ -1,16 +1,13 @@
 name: Deploy Docs (GitHub Pages)
 
 on:
-  push:
-    branches: ["main", "master"]
-    paths:
-      - "diagonal/docs/**"
-      - "diagonal/mkdocs.yml"
-      - ".github/workflows/docs.yml"
-  workflow_dispatch:
+  workflow_run:
+    workflows: ["Flatpak Release"]
+    types: [completed]
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -20,9 +17,14 @@ concurrency:
 
 jobs:
   build:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -31,16 +33,36 @@ jobs:
       - name: Build static site
         working-directory: diagonal
         run: mkdocs build --strict
+      - name: Download beta repository package
+        uses: actions/download-artifact@v4
+        with:
+          name: diagonal-beta-package
+          path: beta-package
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - name: Add beta repository to site
+        run: |
+          set -euo pipefail
+          tar -xzf beta-package/diagonal-beta-package.tar.gz -C beta-package
+          if [ -d beta-package/repo ]; then
+            mkdir -p diagonal/site/beta
+            cp -a beta-package/repo diagonal/site/beta/repo
+            cp -a beta-package/beta-meta/. diagonal/site/beta/
+          fi
+          touch diagonal/site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
           path: diagonal/site
 
   deploy:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'main'
+    needs: build
+    runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    needs: build
-    runs-on: ubuntu-latest
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
