@@ -32,4 +32,4 @@ When exporting diagnostic logs, Diagonal optionally offers **community anonymiza
 - Plaintext VINs and hex-encoded multi-frame VINs (for example `49 02 01 ...` or `62 F1 90 ...`) are redacted.
 - MAC addresses and custom adapter names are also masked.
 
-> **Disclaimer:** Diagonal is provided "as is," without warranty. Use it at your own risk; to the extent permitted by law, the authors are not liable for damage resulting from its use. Always back up your data and start in **Read-Only** mode.
+> **Disclaimer:** Diagonal is provided "as is," without warranty. Use it at your own risk; the authors accept no liability for damage resulting from its use. Always back up your data and start in **Read-Only** mode.
