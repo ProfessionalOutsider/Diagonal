@@ -23,7 +23,7 @@ The Flatpak sandbox is kept as narrow as possible; two permissions are intention
 | `--share=network` | WiFi/TCP adapters (ELM327 Wi-Fi, vLinker). Bluetooth itself uses `--allow=bluetooth` and `--system-talk-name=org.bluez` and does not need network access. |
 | `--device=all` | USB serial adapters (`/dev/ttyUSB*`, `/dev/ttyACM*`). |
 
-Diagonal itself has no telemetry or update server. External plugins are responsible for their own behavior. Users of Bluetooth only can remove the two lines in `io.github.ProfessionalOutsider.Diagonal.yml` before building; Bluetooth and the demo modes then work without them.
+Diagonal itself has no telemetry. Flatpak updates use the repository configured by the user; the optional beta repository is signed. External plugins are responsible for their own behavior. Users of Bluetooth only can remove the two lines in `io.github.ProfessionalOutsider.Diagonal.yml` before building; Bluetooth and the demo modes then work without them.
 
 ## Privacy & anonymization
 

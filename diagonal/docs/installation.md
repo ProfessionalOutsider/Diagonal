@@ -46,3 +46,28 @@ Log out and back in afterward.
 
 - Commonly used chipsets: **OBDLink / STN11xx / STN21xx**, **vLinker**, and original **ELM327** (`v1.4`+).
 - Inexpensive clone adapters with faulty `v2.1` firmware may return incomplete responses. Diagonal shows connection quality and timing on the Connection page.
+
+## Beta updates (Flatpak repository)
+
+The beta repository and release bundles include **x86_64** and **aarch64** builds. After the beta repository has been published, add it once:
+
+```bash
+flatpak remote-add --user diagonal-beta https://professionaloutsider.github.io/Diagonal/beta/diagonal-beta.flatpakrepo
+flatpak install --user diagonal-beta io.github.ProfessionalOutsider.Diagonal
+```
+
+Afterwards, use **GNOME Software** or:
+
+```bash
+flatpak update
+```
+
+### Maintainer setup
+
+The release workflow uses these GitHub Actions secrets:
+
+- `FLATPAK_GPG_PRIVATE_KEY`: ASCII-armored private key for the beta signing key
+- `FLATPAK_GPG_KEY_ID`: ID of that key
+- `FLATPAK_GPG_PASSPHRASE`: passphrase if the key is encrypted
+
+Do not commit the private key. GitHub Pages must be enabled for the repository (a public repository or an appropriate plan). Existing bundle installations may need a one-time switch to the beta remote; subsequent updates use the repository.
