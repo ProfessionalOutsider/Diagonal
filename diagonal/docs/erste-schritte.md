@@ -13,3 +13,5 @@ See the [tab overview](index.md#tabs-at-a-glance) for a short description of eve
 ## Safety
 
 Diagonal starts in **Read-Only** mode. Coding is disabled in this version. Read the [safety documentation](sicherheit.md) before connecting to a vehicle.
+
+> **Disclaimer:** Diagonal is provided "as is," without warranty. Use it at your own risk; to the extent permitted by law, the authors are not liable for damage resulting from its use. Always back up your data and start in **Read-Only** mode.
