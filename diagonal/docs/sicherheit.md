@@ -1,34 +1,33 @@
-# Sicherheit (Fail-Closed)
+# Safety (Fail-Closed)
 
-Schreibende Diagnosen können im ungünstigsten Fall Steuergeräte sperren oder sicherheitsrelevante Systeme stören. Diagonal verfolgt daher konsequent ein **Fail-Closed-Design**: Im Zweifel wird lieber blockiert als blind gesendet.
+Writing diagnostics can, in the worst case, lock ECUs or disturb safety-relevant systems. Diagonal therefore uses a **fail-closed design**: when in doubt, it blocks rather than sending blindly.
 
----
+## Safeguards at a glance
 
-## Schutzmechanismen im Überblick
-
-| Ebene | Schutzmaßnahme |
+| Layer | Safeguard |
 | :--- | :--- |
-| **Standardmodus** | Beim Start ist immer **Nur lesend** aktiv — alle aktiven Befehle und Stellgliedtests sind gesperrt. |
-| **Gesperrte Dienste** | Sicherheitskritische UDS-Dienste (`27` SecurityAccess, `34`–`38` Upload/Download, `3D` WriteMemoryByAddress) und `AT`/`ST`-Manipulationen aus Plugins werden hart blockiert. |
-| **Kritische Routinen** | UDS-Routinen nach dem Muster `31 xx FF xx` werden pauschal verworfen. |
-| **Codierung (`v1.0.3`)** | Schreibbefehle (`2E` / `3B`) sind im Release `1.0.3` sowohl im Plugin-Runner als auch im Rohbefehl-Terminal deaktiviert. |
-| **Stellglied-Freigabe** | Vor jeder aktiven Aktion prüft Diagonal **live** vom Fahrzeug: verifizierte FIN und Plugin-Fahrzeugabgleich stimmen überein, Bordnetzspannung liegt im grünen Bereich (keine Schätzung) und Geschwindigkeit ist exakt `0 km/h`. Interaktive Rohbefehle sind gesperrt; DTC-Löschen durchläuft dieselbe Prüfung. |
-| **Sauberer Abbruch** | Für Stellglied-/Routinenaktionen ist ein `stop_cmd` erforderlich, sofern nicht ausdrücklich `allow_without_stop` gesetzt ist. Ein `finally`-Block sendet den Reset und setzt die Sitzung (`TesterPresent` / Standard-Session) danach zurück. |
-| **Dateisystem & Export** | Transport-Befehle erlauben nur ASCII ohne Steuerzeichen (`< 0x20` / `0x7F`); Exporte (PDF, CSV, Logs) und Plugin-Löschungen blockieren Symlinks und Pfadausbrüche. |
+| **Default mode** | At startup, **Read-Only** is always active — active commands and actuator tests are blocked. |
+| **Blocked services** | Security-critical UDS services (`27` SecurityAccess, `34`–`38` Upload/Download, `3D` WriteMemoryByAddress) and plugin `AT`/`ST` manipulations are blocked. |
+| **Critical routines** | UDS routines matching `31 xx FF xx` are discarded. |
+| **Coding** | Write commands (`2E`/`3B`) are disabled in this version in both the plugin runner and the raw-command terminal. |
+| **Actuator approval** | Before every active action, Diagonal checks live from the vehicle: the verified VIN and plugin vehicle match must agree, battery voltage must be in the green range (no estimate), and speed must be exactly `0 km/h`. Interactive raw commands are blocked; DTC clearing goes through the same checks. |
+| **Clean shutdown** | Actuator/routine actions require a `stop_cmd` unless `allow_without_stop` is explicitly set. A `finally` block sends the reset and restores the session (`TesterPresent`/standard session) afterward. |
+| **Filesystem & exports** | Transport commands allow only ASCII without control characters (`< 0x20`/`0x7F`); exports (PDF, CSV, logs) and plugin deletions block symlinks and path escapes. |
 
-## Flatpak-Sandbox & Berechtigungen
+## Flatpak sandbox & permissions
 
-Die Flatpak-Sandbox ist so knapp wie möglich gehalten; zwei Berechtigungen sind bewusst erforderlich:
+The Flatpak sandbox is kept as narrow as possible; two permissions are intentionally required:
 
-| Berechtigung | Grund |
+| Permission | Reason |
 | :--- | :--- |
-| `--share=network` | WiFi/TCP-Adapter (ELM327-WLAN, vLinker). Bluetooth selbst nutzt `--allow=bluetooth` + `--system-talk-name=org.bluez` und braucht kein Netzwerk. |
-| `--device=all` | Serielle USB-Adapter (`/dev/ttyUSB*`, `/dev/ttyACM*`). |
+| `--share=network` | WiFi/TCP adapters (ELM327 Wi-Fi, vLinker). Bluetooth itself uses `--allow=bluetooth` and `--system-talk-name=org.bluez` and does not need network access. |
+| `--device=all` | USB serial adapters (`/dev/ttyUSB*`, `/dev/ttyACM*`). |
 
-Weder die App noch ein Plugin kann damit auf Fahrzeugdaten im Internet zugreifen: Diagonal arbeitet ausschließlich lokal, es gibt keine Telemetrie und keine Update-Server. Wer nur Bluetooth nutzt, kann die beiden Zeilen in `io.github.ProfessionalOutsider.Diagonal.yml` vor dem Bauen entfernen — Bluetooth und die Demo-Modi funktionieren dann vollständig.
+Diagonal itself has no telemetry or update server. External plugins are responsible for their own behavior. Users of Bluetooth only can remove the two lines in `io.github.ProfessionalOutsider.Diagonal.yml` before building; Bluetooth and the demo modes then work without them.
 
-## Datenschutz & Anonymisierung
+## Privacy & anonymization
 
-Beim Export von Diagnose-Logs bietet Diagonal optional die **Community-Anonymisierung**:
-- Klartext-FINs und auch **hex-codierte Multi-Frame-FINs** (z. B. `49 02 01 ...` oder `62 F1 90 ...`) werden zuverlässig geschwärzt.
-- MAC-Adressen und benutzerdefinierte Adapter-Namen werden ebenfalls maskiert.
+When exporting diagnostic logs, Diagonal optionally offers **community anonymization**:
+
+- Plaintext VINs and hex-encoded multi-frame VINs (for example `49 02 01 ...` or `62 F1 90 ...`) are redacted.
+- MAC addresses and custom adapter names are also masked.

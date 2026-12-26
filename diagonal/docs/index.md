@@ -1,30 +1,38 @@
 # Diagonal
 
-**Willkommen bei Diagonal!**
+**Welcome to Diagonal!**
 
-Diagonal ist eine experimentelle Diagnose-Anwendung für Linux mit GTK4/libadwaita. Sie liest OBD-II-/UDS-Daten über kompatible ELM327-, STN-, vLinker- und OBDLink-Adapter aus und zeigt sie in einer grafischen Oberfläche an.
+Diagonal is an experimental vehicle-diagnostics application for Linux. It reads OBD-II/UDS data through compatible ELM327, STN, vLinker, and OBDLink adapters and displays it in a GTK4/libadwaita interface.
 
-![Diagonal Fenster](images/diagonal-window.png)
+<p align="center">
+  <img src="images/diagonal-logo.png" alt="Diagonal logo" width="96">
+</p>
 
-## Neu hier?
+![Diagonal window](images/diagonal-window.png)
 
-Starte mit den [Ersten Schritten](erste-schritte.md). Bevor du ein Fahrzeug verbindest, lies bitte die [Sicherheitshinweise](sicherheit.md).
+## Tabs at a glance
 
-## Was die App kann
+| Tab | What it does |
+| :--- | :--- |
+| **Connection** | Select an adapter and protocol, test the connection, or start demo mode. |
+| **Vehicle** | Enter or verify vehicle/VIN details and manage the diagnostic session. |
+| **ECUs** | Read ECU identification and diagnostic data, if supported. |
+| **Faults** | Read trouble codes; clearing them requires the applicable safety checks. |
+| **Dashboard** | View live values and drive recordings. |
+| **Log** | View diagnostic messages and save or export logs. |
 
-- LIVE-Werte und Fehlercodes entdecken
-- Messfahrten als CSV speichern und offline ansehen
-- PDF-Berichte erstellen
-- Externe Diagnose-Plugins als JSON oder ZIP importieren
+## New here?
 
-## Sicherheit und Datenschutz
+Start with [Getting started](erste-schritte.md). Before connecting to a vehicle, please read the [safety notes](sicherheit.md).
 
-Diagonal startet im Modus **„Nur lesend“**. Für aktive Funktionen ist eine ausdrückliche Freigabe erforderlich; Codierung ist in dieser Version deaktiviert. Daten werden lokal gespeichert. Die Anwendung selbst hat keine Cloud und keine Telemetrie.
+## Safety and privacy
 
-> **Beta-/Entwicklungsprojekt:** Diagonal wird für die öffentliche Veröffentlichung vorbereitet. Funktionen können je nach Fahrzeug, Adapter und Steuergerät variieren. Bitte zuerst im Modus „Nur lesend“ testen.
+Diagonal starts in **Read-Only** mode. Active functions require explicit approval; coding writes (`2E`/`3B`) are disabled in this version. Data is stored locally; the application itself has no cloud service or telemetry.
 
-## Weiterführende Seiten
+> **Beta / development:** Diagonal is being prepared for public release. Supported functions depend on the vehicle, adapter, and ECU. Please start in **Read-Only** mode.
 
-- [Installation & Adapter-Einrichtung](installation.md)
-- [Sicherheitskonzept (Fail-Closed)](sicherheit.md)
-- [Eigene Diagnose-Plugins erstellen](plugins.md)
+## More documentation
+
+- [Installation and adapters](installation.md)
+- [Safety (fail-closed)](sicherheit.md)
+- [Creating plugins](plugins.md)

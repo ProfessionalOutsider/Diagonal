@@ -1,12 +1,12 @@
 site_name: Diagonal
-site_description: Entdecke Diagonal – experimentelle Fahrzeugdiagnose für Linux
+site_description: Discover Diagonal – experimental vehicle diagnostics for Linux
 site_url: https://professionaloutsider.github.io/Diagonal/
 repo_url: https://github.com/ProfessionalOutsider/Diagonal
 repo_name: ProfessionalOutsider/Diagonal
 
 theme:
   name: material
-  language: de
+  language: en
   features:
     - navigation.instant
     - navigation.sections
@@ -19,14 +19,14 @@ theme:
       accent: teal
       toggle:
         icon: material/brightness-7
-        name: Zum Dunkelmodus wechseln
+        name: Switch to dark mode
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
       primary: teal
       accent: teal
       toggle:
         icon: material/brightness-4
-        name: Zum Hellmodus wechseln
+        name: Switch to light mode
 
 markdown_extensions:
   - admonition
@@ -35,8 +35,8 @@ markdown_extensions:
   - tables
 
 nav:
-  - Start: index.md
-  - Erste Schritte: erste-schritte.md
-  - Installation & Adapter: installation.md
-  - Sicherheit (Fail-Closed): sicherheit.md
-  - Plugins erstellen: plugins.md
+  - Home: index.md
+  - Getting started: erste-schritte.md
+  - Installation & Adapters: installation.md
+  - Safety (Fail-Closed): sicherheit.md
+  - Creating plugins: plugins.md
