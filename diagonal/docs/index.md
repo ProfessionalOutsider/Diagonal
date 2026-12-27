@@ -25,6 +25,23 @@ Diagonal is an experimental vehicle-diagnostics app for Linux. It displays diagn
 
 Start with [Getting started](erste-schritte.md). Read the [safety notes](sicherheit.md) before connecting a vehicle.
 
+## Installation & updates
+
+For the beta Flatpak repository, add the source once and install Diagonal:
+
+```bash
+flatpak remote-add --user --if-not-exists diagonal-beta https://professionaloutsider.github.io/Diagonal/beta/diagonal-beta.flatpakrepo
+flatpak install --user diagonal-beta io.github.ProfessionalOutsider.Diagonal
+```
+
+The [`.flatpakref`](https://professionaloutsider.github.io/Diagonal/beta/diagonal-beta.flatpakref) sets up the source and app together:
+
+```bash
+flatpak install --user https://professionaloutsider.github.io/Diagonal/beta/diagonal-beta.flatpakref
+```
+
+Check for updates with `flatpak update` or GNOME Software. See [Beta updates](installation.md#beta-updates-flatpak-repository) for details.
+
 ## Safety and privacy
 
 Diagonal starts in **Read-Only** mode. Coding writes (`2E`/`3B`) are disabled in this version. Data is stored locally.
