@@ -113,7 +113,7 @@ class LiveDataMixin:
 
 
 
-        self.preset_dropdown = Gtk.DropDown.new_from_strings(["Presets…"])
+        self.preset_dropdown = Gtk.DropDown.new_from_strings([_t("Presets…")])
 
         self.preset_dropdown.connect("notify::selected", self.on_preset_selected)
 
@@ -283,7 +283,7 @@ class LiveDataMixin:
 
         self._updating_dropdown = True
 
-        labels = ["Presets…"]
+        labels = [_t("Presets…")]
 
         actions: list[tuple[str, str]] = [("noop", "")]
 
@@ -291,7 +291,7 @@ class LiveDataMixin:
 
         for name in DASHBOARD_PRESETS:
 
-            labels.append(name)
+            labels.append(_t(name))
 
             actions.append(("builtin", name))
 
@@ -364,7 +364,7 @@ class LiveDataMixin:
 
             u_str = f" ({unit})" if unit else ""
 
-            labels.append(f"{mark}[{pdef['cat']}] {pdef['name']}{u_str}")
+            labels.append(f"{mark}[{_t(pdef['cat'])}] {_t(pdef['name'])}{u_str}")
 
             codes.append(code)
 

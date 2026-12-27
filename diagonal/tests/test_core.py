@@ -1450,7 +1450,7 @@ class FreezeHygieneAndSignatureTests(unittest.TestCase):
 
     def test_release_readiness_csv_crosshair_and_clean_ui(self):
         from protocol.plugin_loader import APP_VERSION
-        self.assertEqual(APP_VERSION, "1.1.0")
+        self.assertEqual(APP_VERSION, "1.1.1")
         self.assertFalse(os.path.exists(os.path.join(ROOT_DIR, "plugins_pack")))
         self.assertTrue(os.path.isfile(os.path.join(ROOT_DIR, ".github", "workflows", "ci.yml")))
         self.assertTrue(os.path.isfile(os.path.join(ROOT_DIR, ".github", "workflows", "docs.yml")))
@@ -1511,11 +1511,18 @@ class FreezeHygieneAndSignatureTests(unittest.TestCase):
             en_map = json.load(fh)
         self.assertGreaterEqual(len(en_map), 700)
 
+        from protocol.pid_defs import PID_DEFINITIONS
+        from protocol.router import AdapterProfile, assess_adapter_quality
+        for pid in PID_DEFINITIONS.values():
+            self.assertIn(pid["name"], en_map)
+            self.assertIn(pid["cat"], en_map)
+
         # 1. Keine Import-Zeit _t/t-Aufrufe + 100 % Vollständigkeit aller _t("...") in en.json
         ph_re = re.compile(r"\{(\d+)[^}]*\}")
         missing: list[str] = []
         bad_ph: list[str] = []
         import_calls: list[str] = []
+        dynamic_calls: list[str] = []
         for dp, _, fns in os.walk(SRC_DIR):
             for fn in sorted(fns):
                 if not fn.endswith(".py") or fn == "i18n.py":
@@ -1535,6 +1542,8 @@ class FreezeHygieneAndSignatureTests(unittest.TestCase):
                 _walk_top(tree)
                 for n in ast.walk(tree):
                     if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "_t":
+                        if n.args and isinstance(n.args[0], ast.JoinedStr):
+                            dynamic_calls.append(f"{fn}:{n.lineno}")
                         if n.args and isinstance(n.args[0], ast.Constant) and isinstance(n.args[0].value, str):
                             k = n.args[0].value
                             if k not in en_map or not str(en_map[k]).strip():
@@ -1546,8 +1555,17 @@ class FreezeHygieneAndSignatureTests(unittest.TestCase):
                                     bad_ph.append(f"{k!r} -> {en_map[k]!r}")
 
         self.assertEqual(import_calls, [], f"Import-Zeit _t/t-Aufrufe gefunden: {import_calls}")
+        self.assertEqual(dynamic_calls, [], f"Dynamische _t(f...)-Aufrufe gefunden: {dynamic_calls[:10]}")
         self.assertEqual(missing, [], f"Fehlende Schlüssel in src/i18n/en.json: {missing[:10]}")
         self.assertEqual(bad_ph, [], f"Abweichende Platzhalter in en.json: {bad_ph[:10]}")
+
+        with open(os.path.join(SRC_DIR, "ui", "dashboard_tile.py"), "r", encoding="utf-8") as fh:
+            dashboard_txt = fh.read()
+        self.assertIn('label=_t(pid_def["name"])', dashboard_txt)
+        with open(os.path.join(SRC_DIR, "ui", "win_vehicle.py"), "r", encoding="utf-8") as fh:
+            vehicle_txt = fh.read()
+        self.assertIn("self._voltage_alert_active", vehicle_txt)
+        self.assertNotIn('elif "Batteriespannung" in', vehicle_txt)
 
         # 2. Pango-Markup-Check auch für alle englischen Übersetzungen, die & enthalten könnten
         unescaped_re = re.compile(r"&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[0-9A-Fa-f]+;)")
@@ -1562,6 +1580,13 @@ class FreezeHygieneAndSignatureTests(unittest.TestCase):
             self.assertEqual(get_language(), "en")
             self.assertEqual(_t("Verbindung"), "Connection")
             self.assertEqual(_t("Seite {0} / {1}", 2, 5), "Page 2 / 5")
+            self.assertEqual(_t("Spannung: {0} V", "13.9"), "Voltage: 13.9 V")
+            self.assertEqual(_t("Min {0}  •  Ø {1}  •  Max {2}", "13.7", "13.9", "14.0"), "Min 13.7  •  Avg 13.9  •  Max 14.0")
+            self.assertEqual(_t(PID_DEFINITIONS["0C"]["name"]), "Engine RPM")
+            self.assertEqual(_t("Metrisch"), "Metric")
+            demo_quality = assess_adapter_quality(AdapterProfile(transport_kind="demo"))
+            self.assertEqual(demo_quality["label"], "Demo simulation")
+            self.assertEqual(demo_quality["hint"], "Virtual adapter active")
             secs = build_dtc_report_sections(None)
             self.assertEqual(secs[0].title, "Fault Memory")
 

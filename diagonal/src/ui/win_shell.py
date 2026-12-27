@@ -199,7 +199,7 @@ class ShellMixin:
 
                 self._set_ampel_dot(self.ampel_adapter_dot, "amber")
 
-            self.ampel_adapter_lbl.set_text(_t('Adapter: {0}', q.get('label', 'Verbunden')))
+            self.ampel_adapter_lbl.set_text(_t('Adapter: {0}', q.get('label') or _t("Verbunden")))
 
 
 
@@ -251,7 +251,7 @@ class ShellMixin:
 
                 self._set_ampel_dot(self.ampel_volt_dot, "red")
 
-                self.ampel_volt_lbl.set_text(_t(f"Spannung: {volt:.1f} V"))
+                self.ampel_volt_lbl.set_text(_t("Spannung: {0} V", f"{volt:.1f}"))
 
                 hint_parts.insert(0, _t("Ladegerät anschließen — Batteriespannung kritisch."))
 
@@ -259,7 +259,7 @@ class ShellMixin:
 
                 self._set_ampel_dot(self.ampel_volt_dot, "amber")
 
-                self.ampel_volt_lbl.set_text(_t(f"Spannung: {volt:.1f} V"))
+                self.ampel_volt_lbl.set_text(_t("Spannung: {0} V", f"{volt:.1f}"))
 
                 hint_parts.append(_t("Batteriespannung niedrig."))
 
@@ -267,7 +267,7 @@ class ShellMixin:
 
                 self._set_ampel_dot(self.ampel_volt_dot, "green")
 
-                self.ampel_volt_lbl.set_text(_t(f"Spannung: {volt:.1f} V"))
+                self.ampel_volt_lbl.set_text(_t("Spannung: {0} V", f"{volt:.1f}"))
 
 
 
