@@ -685,7 +685,7 @@ class ConnectionMixin:
 
             self.bus_router = BusRouter(self.bt, self.adapter_profile, logger=self.logger)
 
-            self.logger.set_adapter_info(Modus="Demo-Simulation", Protokoll=_t("Simuliert (ISO 15765-4)"))
+            self.logger.set_adapter_info(Modus=_t("Demo-Simulation"), Protokoll=_t("Simuliert (ISO 15765-4)"))
 
             self.supported_pids = query_supported_pids(self.bt, is_demo=True)
 
@@ -868,7 +868,7 @@ class ConnectionMixin:
 
         self._push_ecu_connection_state()
 
-        self.status.set_text(_t("Simulation läuft.") if self.is_demo_mode else "Verbunden.")
+        self.status.set_text(_t("Simulation läuft.") if self.is_demo_mode else _t("Verbunden."))
 
         self.on_read_vehicle(None)
 
@@ -972,7 +972,7 @@ class ConnectionMixin:
 
         self.iface_dropdown.set_sensitive(not self.is_demo_mode)
 
-        self.status.set_text(detail)
+        self.status.set_text(_t(detail))
 
         self._update_status_ampel()
 

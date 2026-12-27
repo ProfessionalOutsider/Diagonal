@@ -16,13 +16,13 @@ def check_adapter(bt, default_proto: str = "0"):
         return (
             "fail",
             _t("Kein echtes ELM327"),
-            "AT AL (Long Messages) wird nicht unterstützt.",
+            _t("AT AL (Long Messages) wird nicht unterstützt."),
         )
     if "OK" not in (bt.send_uds("AT SH 7E0") or "").upper():
         return (
             "fail",
             _t("Kein echtes ELM327"),
-            "AT SH (Set Header) wird nicht unterstützt.",
+            _t("AT SH (Set Header) wird nicht unterstützt."),
         )
 
     try:

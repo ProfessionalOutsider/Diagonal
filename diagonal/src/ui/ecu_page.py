@@ -429,10 +429,10 @@ class EcuDiagnosticsPage(Gtk.Box):
     def set_connection_state(self, connected: bool, proto_label: str = "—", voltage_v: float | None = None, warn_v: float = 11.8):
         prev = self.connected
         self.connected = connected
-        self.sb_conn_lbl.set_text("Verbunden" if connected else _t("Nicht verbunden"))
+        self.sb_conn_lbl.set_text(_t("Verbunden") if connected else _t("Nicht verbunden"))
         self.sb_proto_lbl.set_text(proto_label or "OBD-II / UDS")
         if voltage_v is not None:
-            self.sb_volt_lbl.set_text(_t(f"Bordnetz {voltage_v:.1f} V"))
+            self.sb_volt_lbl.set_text(_t("Bordnetz {0} V", f"{voltage_v:.1f}"))
             if voltage_v < warn_v:
                 self.sb_volt_chip.set_text(_t("niedrig"))
                 self.sb_volt_chip.set_visible(True)
