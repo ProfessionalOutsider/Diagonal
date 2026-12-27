@@ -23,6 +23,11 @@
   <url type="bugtracker">https://github.com/ProfessionalOutsider/Diagonal/issues</url>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="1.1.1" date="2026-12-27">
+      <description>
+        <p>Corrected English translations for dashboard metrics, adapter labels, and dynamic measurement values.</p>
+      </description>
+    </release>
     <release version="1.1.0" date="2026-12-18">
       <description>
         <p>Renamed the app to Diagonal with a new application icon and refreshed branding. The Flatpak app ID is now io.github.ProfessionalOutsider.Diagonal.</p>
