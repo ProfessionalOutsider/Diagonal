@@ -526,6 +526,7 @@ class DiagonalWindow(
 
 
         self.alert_banner = Adw.Banner()
+        self._voltage_alert_active = False
 
         self.alert_banner.set_revealed(False)
 

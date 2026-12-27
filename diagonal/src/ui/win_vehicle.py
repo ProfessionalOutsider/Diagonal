@@ -445,11 +445,14 @@ class VehicleMixin:
 
         self.volt_btn.add_css_class("volt-low" if cal_v < green_thresh else "volt-ok")
 
-        off_txt = _t(f" (Offset {off:+.2f} V)") if abs(off) >= 0.01 else ""
+        off_txt = _t(" (Offset {0} V)", f"{off:+.2f}") if abs(off) >= 0.01 else ""
 
         self.volt_btn.set_tooltip_text(
 
-            _t(f"Bordnetz: {cal_v:.1f} V{off_txt} • Sitzung: {SessionStore.voltage_summary(self.active_session)} (Klicken zum Aktualisieren)")
+            _t(
+                "Bordnetz: {0} V{1} • Sitzung: {2} (Klicken zum Aktualisieren)",
+                f"{cal_v:.1f}", off_txt, SessionStore.voltage_summary(self.active_session),
+            )
 
         )
 
@@ -457,9 +460,14 @@ class VehicleMixin:
 
         if cal_v < warn_thresh:
 
+            self._voltage_alert_active = True
+
             self.alert_banner.set_title(
 
-                _t(f"Warnung: Niedrige Batteriespannung ({cal_v:.1f} V < {warn_thresh:.1f} V) — Ladegerät anschließen!")
+                _t(
+                    "Warnung: Niedrige Batteriespannung ({0} V < {1} V) — Ladegerät anschließen!",
+                    f"{cal_v:.1f}", f"{warn_thresh:.1f}",
+                )
 
             )
 
@@ -467,9 +475,11 @@ class VehicleMixin:
 
             self.alert_banner.set_revealed(True)
 
-        elif "Batteriespannung" in (self.alert_banner.get_title() or ""):
+        elif getattr(self, "_voltage_alert_active", False):
 
             self.alert_banner.set_revealed(False)
+
+            self._voltage_alert_active = False
 
         self._update_status_ampel()
 
@@ -612,6 +622,8 @@ class VehicleMixin:
 
         self.disconnect_adapter(force=True)
 
+        self._voltage_alert_active = False
+
         self.alert_banner.set_title(_t('{0} Bitte Zündung und Adapter prüfen — Sitzung bleibt gesichert.', reason))
 
         self.alert_banner.set_button_label(_t("Neu verbinden"))
@@ -620,6 +632,8 @@ class VehicleMixin:
 
         return False
     def _on_banner_action(self, _banner):
+
+        self._voltage_alert_active = False
 
         self.alert_banner.set_revealed(False)
 

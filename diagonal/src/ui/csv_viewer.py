@@ -309,19 +309,22 @@ class CSVViewerWindow(Adw.Window):
             unit_sfx = f" [{disp_unit}]" if disp_unit else ""
             self.series.append({
                 "key": col,
-                "name": f"{col}{unit_sfx}",
+                "name": f"{_t(col)}{unit_sfx}",
                 "unit": disp_unit,
                 "points": conv_pts,
                 "min": mn,
                 "max": mx,
                 "avg": avg,
                 "color": rgb,
-                "legend": _t(f"{col}{unit_sfx} — Min {mn:.1f} • Ø {avg:.1f} • Max {mx:.1f}"),
+                "legend": _t(
+                    "{0} — Min {1} • Ø {2} • Max {3}",
+                    f"{_t(col)}{unit_sfx}", f"{mn:.1f}", f"{avg:.1f}", f"{mx:.1f}",
+                ),
             })
             self.visible_series[col] = True
 
         self._rebuild_legend()
-        unit_label = "Imperial" if self.unit_system == "imperial" else "Metrisch"
+        unit_label = _t("Imperial") if self.unit_system == "imperial" else _t("Metrisch")
         self.info_lbl.set_text(_t('{0} • {1} Messkanal/-kanäle • Einheiten: {2}', os.path.basename(path), len(self.series), unit_label))
         self._update_readout(None)
         self.pdf_btn.set_sensitive(bool(self.series))
@@ -336,7 +339,10 @@ class CSVViewerWindow(Adw.Window):
             chk.set_active(self.visible_series.get(s["key"], True))
             chk.connect("toggled", self._on_series_toggled, s["key"])
             self.legend_box.append(chk)
-            stats_parts.append(_t(f"{s['name']}: Min {s['min']:.1f} / Ø {s['avg']:.1f} / Max {s['max']:.1f}"))
+            stats_parts.append(_t(
+                "{0}: Min {1} / Ø {2} / Max {3}",
+                s["name"], f"{s['min']:.1f}", f"{s['avg']:.1f}", f"{s['max']:.1f}",
+            ))
         self.stats_lbl.set_text("   |   ".join(stats_parts) if stats_parts else _t("Statistik: —"))
 
     def _on_series_toggled(self, chk, key):
@@ -492,7 +498,10 @@ class CSVViewerWindow(Adw.Window):
             ))
         if mode in ("both", "table"):
             summary_rows = [
-                (s["name"], _t(f"Min {s['min']:.2f}  •  Ø {s['avg']:.2f}  •  Max {s['max']:.2f}  ({len(s['points'])} Punkte)"))
+                (s["name"], _t(
+                    "Min {0}  •  Ø {1}  •  Max {2}  ({3} Punkte)",
+                    f"{s['min']:.2f}", f"{s['avg']:.2f}", f"{s['max']:.2f}", str(len(s["points"])),
+                ))
                 for s in active
             ]
             sections.append(ReportSection(_t("Messwerte-Statistik & Werteliste"), rows=summary_rows))

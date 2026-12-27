@@ -45,7 +45,7 @@ class DashboardTile(Gtk.Box):
         header.set_margin_start(14)
         header.set_margin_end(10)
 
-        title = Gtk.Label(label=pid_def["name"], xalign=0, css_classes=["title-4"])
+        title = Gtk.Label(label=_t(pid_def["name"]), xalign=0, css_classes=["title-4"])
         title.set_ellipsize(Pango.EllipsizeMode.END)
         header.append(title)
 
@@ -182,5 +182,8 @@ class DashboardTile(Gtk.Box):
         cr.select_font_face("Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL)
         cr.set_font_size(11)
         cr.move_to(12, height - 6)
-        cr.show_text(_t(f"Min {min_val:.1f}  •  Ø {avg_val:.1f}  •  Max {max_val:.1f}"))
+        cr.show_text(_t(
+            "Min {0}  •  Ø {1}  •  Max {2}",
+            f"{min_val:.1f}", f"{avg_val:.1f}", f"{max_val:.1f}",
+        ))
         cr.restore()

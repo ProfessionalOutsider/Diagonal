@@ -483,26 +483,26 @@ class BusRouter:
 def assess_adapter_quality(profile: AdapterProfile | None) -> dict:
     """Bewertet Adapter-Chipsatz & Zuverlässigkeit für Hinweise im UI (Clone vs. STN/vLinker/OBDLink)."""
     if not profile:
-        return {"tier": "none", "label": "Kein Adapter", "hint": "Bitte zuerst Adapter verbinden."}
+        return {"tier": "none", "label": _t("Kein Adapter"), "hint": _t("Bitte zuerst Adapter verbinden.")}
     joined = " ".join([profile.name or "", profile.ident or "", profile.stn_ident or ""]).upper()
     if getattr(profile, "transport_kind", "") == "demo":
-        return {"tier": "demo", "label": "Demo-Simulation", "hint": "Virtueller Adapter aktiv."}
+        return {"tier": "demo", "label": _t("Demo-Simulation"), "hint": _t("Virtueller Adapter aktiv.")}
     if any(k in joined for k in ("STN", "OBDLINK", "VLINKER")):
         return {
             "tier": "high",
-            "label": "Hochwertiger Chipsatz (STN / vLinker / OBDLink)",
-            "hint": "Unterstützt große Puffer und stabile Timings.",
+            "label": _t("Hochwertiger Chipsatz (STN / vLinker / OBDLink)"),
+            "hint": _t("Unterstützt große Puffer und stabile Timings."),
         }
     if "V2.1" in joined or "V2.2" in joined:
         return {
             "tier": "clone",
-            "label": "Einfacher ELM327-Klon erkannt",
-            "hint": "Für lesende Diagnose geeignet. Schreibfunktionen/Stellglieder mit Vorsicht nutzen; bei Spannungsabweichung Offset in Einstellungen kalibrieren.",
+            "label": _t("Einfacher ELM327-Klon erkannt"),
+            "hint": _t("Für lesende Diagnose geeignet. Schreibfunktionen/Stellglieder mit Vorsicht nutzen; bei Spannungsabweichung Offset in Einstellungen kalibrieren."),
         }
     return {
         "tier": "standard",
-        "label": "Standard ELM327",
-        "hint": "Für lesende Diagnose bereit. Spannungswert ggf. in Einstellungen kalibrieren.",
+        "label": _t("Standard ELM327"),
+        "hint": _t("Für lesende Diagnose bereit. Spannungswert ggf. in Einstellungen kalibrieren."),
     }
 
 
