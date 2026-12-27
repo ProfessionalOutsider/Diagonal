@@ -32,7 +32,7 @@ class XYCorridorWidget(Gtk.Box):
         hdr.set_margin_top(12)
         hdr.set_margin_start(14)
         hdr.set_margin_end(14)
-        hdr.append(Gtk.Label(label=chart_cfg.get("title", "2D-Zielkorridor"), xalign=0, css_classes=["title-4"]))
+        hdr.append(Gtk.Label(label=_t(chart_cfg.get("title", "2D-Zielkorridor")), xalign=0, css_classes=["title-4"]))
 
         self.status_lbl = Gtk.Label(label=_t("Warte auf Live-Daten"), xalign=1)
         self.status_lbl.set_hexpand(True)
@@ -88,11 +88,11 @@ class XYCorridorWidget(Gtk.Box):
             y_lo = self._interp_line(late.get("points", []), x)
             if y_hi is not None and y_lo is not None:
                 if y > y_hi:
-                    return _t(f"Zu früh / über Korridor ({x:.0f} / {y:.0f})")
+                    return _t("Zu früh / über Korridor ({0} / {1})", f"{x:.0f}", f"{y:.0f}")
                 if y < y_lo:
-                    return _t(f"Zu spät / unter Korridor ({x:.0f} / {y:.0f})")
-                return _t(f"Im Soll-Korridor ({x:.0f} / {y:.0f})")
-        return _t(f"X={x:.1f} • Y={y:.1f}")
+                    return _t("Zu spät / unter Korridor ({0} / {1})", f"{x:.0f}", f"{y:.0f}")
+                return _t("Im Soll-Korridor ({0} / {1})", f"{x:.0f}", f"{y:.0f}")
+        return _t("X={0} • Y={1}", f"{x:.1f}", f"{y:.1f}")
 
     def _draw(self, area, cr, width, height):
         color = area.get_color()
