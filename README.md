@@ -54,6 +54,23 @@ cd diagonal
 flatpak run io.github.ProfessionalOutsider.Diagonal
 ```
 
+### Beta Flatpak installation & updates
+
+Add the beta repository once, then install Diagonal:
+
+```bash
+flatpak remote-add --user --if-not-exists diagonal-beta https://professionaloutsider.github.io/Diagonal/beta/diagonal-beta.flatpakrepo
+flatpak install --user diagonal-beta io.github.ProfessionalOutsider.Diagonal
+```
+
+For updates, run `flatpak update`. Alternatively, the [`.flatpakref`](https://professionaloutsider.github.io/Diagonal/beta/diagonal-beta.flatpakref) sets up the repository and app together:
+
+```bash
+flatpak install --user https://professionaloutsider.github.io/Diagonal/beta/diagonal-beta.flatpakref
+```
+
+See [Beta updates](diagonal/docs/installation.md#beta-updates-flatpak-repository) for details.
+
 ### Automated Flatpak Releases
 
 The [Flatpak Release workflow](.github/workflows/release.yml) builds bundles on `main` pushes, `v*` tags, and manual runs. It creates a **draft GitHub release**; publishing the draft remains a manual step. With the beta signing secrets configured, it also packages a signed multi-architecture OSTree repository for GitHub Pages under `/beta/`. See [Beta updates](diagonal/docs/installation.md#beta-updates-flatpak-repository).
