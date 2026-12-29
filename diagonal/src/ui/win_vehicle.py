@@ -71,6 +71,7 @@ from protocol.report_builder import (
     build_job_summary_sections,
     build_vehicle_profile_rows,
     format_ecu_probe_report,
+    localize_vehicle_value,
 )
 from ui.pdf_report import ReportSection, open_report_preview, write_report_pdf
 from ui.plugin_widgets import PluginManagerDialog, show_plugin_install_preview
@@ -83,7 +84,7 @@ from ui.session_dialogs import (
     show_session_recovery_dialog,
     show_vin_prompt_dialog,
 )
-from utils.i18n import _t, set_language
+from utils.i18n import _t, localize_duration_text, set_language
 from utils.logger import DiagnosticLogger, LoggingTransport, PrivacyLeakError
 from utils.session_store import SessionStore
 from utils.settings_store import SettingsStore
@@ -908,7 +909,7 @@ class VehicleMixin:
 
                 "_responded": True,
 
-                "mil": _t('AN ({0} Fehler)', readiness['dtc_count']) if readiness["mil_on"] else "AUS",
+                "mil": _t('AN ({0} Fehler)', readiness['dtc_count']) if readiness["mil_on"] else _t("AUS"),
 
                 "fuel": readiness["fuel_type"],
 
@@ -1050,7 +1051,7 @@ class VehicleMixin:
 
                 info["_responded"] = True
 
-                info["mil"] = _t('{0} ({1} bestätigte Fehler)', 'AN' if readiness['mil_on'] else 'AUS', readiness['dtc_count'])
+                info["mil"] = _t('{0} ({1} bestätigte Fehler)', _t("AN") if readiness['mil_on'] else _t("AUS"), readiness['dtc_count'])
 
                 info["fuel"] = readiness["fuel_type"]
 
@@ -1105,7 +1106,7 @@ class VehicleMixin:
         self._copy_to_clipboard(vin, _t('FIN kopiert: {0}', vin))
     def _apply_vehicle_info(self, info):
 
-        clean_info = {k: v for k, v in info.items() if not str(k).startswith("_")}
+        clean_info = {k: localize_vehicle_value(k, v) for k, v in info.items() if not str(k).startswith("_")}
 
         self.last_vehicle_info = clean_info
 
@@ -1144,7 +1145,7 @@ class VehicleMixin:
 
             return
 
-        lines = [_t("=== Diagonal Werkstatt-Ticket ===")] + [f"{k.upper():<10}: {v}" for k, v in self.last_vehicle_info.items()]
+        lines = [_t("=== Diagonal Werkstatt-Ticket ===")] + [f"{label:<10}: {value}" for label, value in build_vehicle_profile_rows(self.last_vehicle_info)]
 
         vs = SessionStore.voltage_summary(self.active_session)
 
@@ -1154,7 +1155,7 @@ class VehicleMixin:
 
         if self.active_session:
 
-            lines.append(_t('DAUER     : {0}', SessionStore.compute_duration_text(self.active_session)))
+            lines.append(_t('DAUER     : {0}', localize_duration_text(SessionStore.compute_duration_text(self.active_session))))
 
         dtc_cnt = sum(len(v) for v in self.last_dtc_grouped.values())
 
@@ -1185,7 +1186,7 @@ class VehicleMixin:
 
             workshop_info=self._effective_workshop_for_pdf(),
 
-            sections=[ReportSection("Fahrzeugdaten", rows=rows)],
+            sections=[ReportSection(_t("Fahrzeugdaten"), rows=rows)],
 
             filename_prefix="Fahrzeug-Steckbrief",
 

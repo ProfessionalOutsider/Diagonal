@@ -83,7 +83,7 @@ from ui.session_dialogs import (
     show_session_recovery_dialog,
     show_vin_prompt_dialog,
 )
-from utils.i18n import _t, set_language
+from utils.i18n import _t, localize_duration_text, set_language
 from utils.logger import DiagnosticLogger, LoggingTransport, PrivacyLeakError
 from utils.session_store import SessionStore
 from utils.settings_store import SettingsStore
@@ -819,7 +819,7 @@ class ShellMixin:
 
             st_hm = started
 
-        dur = SessionStore.compute_duration_text(sess)
+        dur = localize_duration_text(SessionStore.compute_duration_text(sess))
 
         volt = SessionStore.voltage_summary(sess)
 
