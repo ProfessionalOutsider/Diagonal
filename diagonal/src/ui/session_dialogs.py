@@ -8,7 +8,7 @@ from gi.repository import Adw, GLib, Gtk
 
 from utils.session_store import SessionStore
 from utils.vin import validate_vin_input
-from utils.i18n import _t
+from utils.i18n import _t, localize_duration_text
 
 
 WORK_NOTE_SNIPPETS = [
@@ -131,7 +131,7 @@ def show_session_recovery_dialog(parent, recovered_session: dict, on_restore, on
 
     vin = str(recovered_session.get("vin") or "").strip() or _t("Ohne FIN")
     dtc_cnt = int(recovered_session.get("dtc_count") or 0)
-    dur = SessionStore.compute_duration_text(recovered_session)
+    dur = localize_duration_text(SessionStore.compute_duration_text(recovered_session))
     volt = SessionStore.voltage_summary(recovered_session)
     cust_name = str((recovered_session.get("customer") or {}).get("name") or "").strip()
 
@@ -225,8 +225,8 @@ def show_action_prep_dialog(parent, ecu_cfg: dict, act: dict, prep: dict, on_run
     """
     ok = bool(prep.get("ok"))
     can_run = ok and prep.get("level") == "interactive"
-    act_name = str(act.get("name") or "Stellgliedtest")
-    desc = str(act.get("description") or "").strip()
+    act_name = str(act.get("name") or _t("Stellgliedtest"))
+    desc = _t(str(act.get("description") or "").strip())
 
     dlg = Adw.Dialog(title=_t('Vorprüfung: {0}', act_name), content_width=520)
     toolbar = Adw.ToolbarView()
@@ -268,10 +268,10 @@ def show_action_prep_dialog(parent, ecu_cfg: dict, act: dict, prep: dict, on_run
     spd_val = _t('{0} km/h', prep['speed_kmh']) if prep.get("speed_kmh") is not None else _t("Nicht lesbar")
 
     rows_data = [
-        (_t("Steuergerät"), str(ecu_cfg.get("name") or ecu_cfg.get("tx_id") or _t("Unbekannt"))),
+        (_t("Steuergerät"), _t(str(ecu_cfg.get("name") or ecu_cfg.get("tx_id") or _t("Unbekannt")))),
         (_t("Fahrzeug-Abgleich (Live-FIN)"), str(vin_val)),
-        ("Bordnetzspannung", volt_val),
-        ("Fahrzeug-Stillstand", spd_val),
+        (_t("Bordnetzspannung"), volt_val),
+        (_t("Fahrzeug-Stillstand"), spd_val),
     ]
     if prep.get("backup_value"):
         rows_data.append((_t("Vorher-Sicherung (Backup)"), str(prep["backup_value"])))
@@ -355,7 +355,7 @@ def show_session_finish_dialog(
     content.set_margin_start(16)
     content.set_margin_end(16)
 
-    dur = SessionStore.compute_duration_text(session)
+    dur = localize_duration_text(SessionStore.compute_duration_text(session))
     volt = SessionStore.voltage_summary(session)
     vin = str(session.get("vin") or "").strip() or _t("Ohne FIN")
     dtc_cnt = int(session.get("dtc_count") or 0)
@@ -427,9 +427,9 @@ def show_session_finish_dialog(
     work_tv.set_right_margin(10)
 
     for snippet in WORK_NOTE_SNIPPETS:
-        cb = Gtk.Button(label=f"+ {snippet}", css_classes=["pill", "caption"])
+        cb = Gtk.Button(label=f"+ {_t(snippet)}", css_classes=["pill", "caption"])
 
-        def _add_snip(_b, text=snippet):
+        def _add_snip(_b, text=_t(snippet)):
             buf = work_tv.get_buffer()
             cur = buf.get_text(buf.get_start_iter(), buf.get_end_iter(), True).strip()
             buf.set_text(f"{cur}\n{text}" if cur else text)

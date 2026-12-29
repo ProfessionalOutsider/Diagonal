@@ -72,6 +72,7 @@ from protocol.report_builder import (
     build_job_summary_sections,
     build_vehicle_profile_rows,
     format_ecu_probe_report,
+    localize_report_text,
 )
 from ui.pdf_report import ReportSection, open_report_preview, write_report_pdf
 from ui.plugin_widgets import PluginManagerDialog, show_plugin_install_preview
@@ -385,9 +386,9 @@ class FaultsMixin:
 
         for ecu_name, items in grouped.items():
 
-            report_lines.append(f"\n[{ecu_name}]")
+            report_lines.append(f"\n[{_t(ecu_name)}]")
 
-            group = Adw.PreferencesGroup(title=_esc(ecu_name))
+            group = Adw.PreferencesGroup(title=_esc(_t(ecu_name)))
 
             if not items:
 
@@ -401,9 +402,9 @@ class FaultsMixin:
 
                     row = Adw.ActionRow(
 
-                        title=_esc(f"{item['code']}  —  {item['desc']}"),
+                        title=_esc(f"{item['code']}  —  {_t(str(item['desc']))}"),
 
-                        subtitle=_esc(_t('Status: {0}', item['status'])),
+                        subtitle=_esc(_t('Status: {0}', _t(str(item['status'])))),
 
                     )
 
@@ -411,7 +412,7 @@ class FaultsMixin:
 
                     group.add(row)
 
-                    report_lines.append(f"  - {item['code']} ({item['status']}): {item['desc']}")
+                    report_lines.append(f"  - {item['code']} ({_t(str(item['status']))}): {_t(str(item['desc']))}")
 
             self.dtc_box.append(group)
 
@@ -431,19 +432,19 @@ class FaultsMixin:
 
             for k, v in freeze_frame.items():
 
-                ff_row = Adw.ActionRow(title=_esc(k))
+                ff_row = Adw.ActionRow(title=_esc(_t(str(k))))
 
                 ff_row.add_suffix(Gtk.Label(label=str(v), css_classes=["title-4"]))
 
                 ff_group.add(ff_row)
 
-                report_lines.append(f"  {k}: {v}")
+                report_lines.append(f"  {_t(str(k))}: {v}")
 
             self.dtc_box.append(ff_group)
 
 
 
-        self.last_dtc_report = "\n".join(report_lines)
+        self.last_dtc_report = localize_report_text("\n".join(report_lines))
 
         self._autosave_active_session()
 
