@@ -14,6 +14,10 @@ Writing diagnostics can, in the worst case, lock ECUs or disturb safety-relevant
 | **Clean shutdown** | Actuator/routine actions require a `stop_cmd` unless `allow_without_stop` is explicitly set. A `finally` block sends the reset and restores the session (`TesterPresent`/standard session) afterward. |
 | **Filesystem & exports** | Transport commands allow only ASCII without control characters (`< 0x20`/`0x7F`); exports (PDF, CSV, logs) and plugin deletions block symlinks and path escapes. |
 
+## Read-only listen mode
+
+The Log tab can enable **Listen mode** for a read-only session. It stops live polling and background tester-present signals and blocks non-read-only commands in the transport layer. It does not record raw CAN traffic. An active session is saved before activation; on exit, the log can be exported anonymously through the normal export dialog.
+
 ## Flatpak sandbox & permissions
 
 The Flatpak sandbox is kept as narrow as possible; two permissions are intentionally required:

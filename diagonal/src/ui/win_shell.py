@@ -276,7 +276,19 @@ class ShellMixin:
         self._update_link_badge()
     def _sync_safety_mode_ui(self):
 
-        if self.read_only_mode:
+        listen = getattr(self, "listen_mode", False)
+
+        if listen:
+
+            self.safety_mode_lbl.set_text(_t("Listen-Modus (Nur lesend)"))
+
+            self.safety_mode_lbl.remove_css_class("mode-ext")
+
+            self.safety_mode_lbl.add_css_class("mode-ro")
+
+            self.safety_mode_btn.set_label(_t("Listen beenden"))
+
+        elif self.read_only_mode:
 
             self.safety_mode_lbl.set_text(_t("Nur lesend"))
 
@@ -296,7 +308,31 @@ class ShellMixin:
 
             self.safety_mode_btn.set_label(_t("Sperren"))
 
+        if hasattr(self, "listen_mode_btn"):
+
+            self.listen_mode_btn.set_label(_t("Listen-Modus beenden") if listen else _t("Listen-Modus"))
+
+            self.listen_mode_btn.remove_css_class("suggested-action")
+
+            self.listen_mode_btn.remove_css_class("destructive-action")
+
+            self.listen_mode_btn.add_css_class("destructive-action" if listen else "suggested-action")
+
+        if hasattr(self, "raw_cmd_entry"):
+
+            self.raw_cmd_entry.set_sensitive(not listen)
+
+        if hasattr(self, "raw_send_btn"):
+
+            self.raw_send_btn.set_sensitive(self.connected_target is not None and not listen and not self._plugin_running)
+
+        if hasattr(self, "live_btn"):
+
+            self.live_btn.set_sensitive(self.connected_target is not None and not listen and not self._plugin_running)
+
         if hasattr(self, "ecu_page"):
+
+            self.ecu_page.set_listen_mode(listen)
 
             self.ecu_page.set_security_state(
 
@@ -306,6 +342,10 @@ class ShellMixin:
 
             )
     def _set_read_only_mode(self, enabled: bool, silent: bool = False):
+
+        if getattr(self, "listen_mode", False) and not enabled:
+
+            enabled = True
 
         self.read_only_mode = bool(enabled)
 
@@ -325,6 +365,12 @@ class ShellMixin:
 
                 self._toast(_t("Erweiterte Funktionen aktiv (mit Schutzprüfung)"))
     def _on_safety_mode_clicked(self, _btn):
+
+        if getattr(self, "listen_mode", False):
+
+            self._on_listen_mode_clicked()
+
+            return
 
         if not self.read_only_mode:
 

@@ -106,6 +106,7 @@ class EcuDiagnosticsPage(Gtk.Box):
         self.probing: bool = False
         self.scanning: bool = False
         self.read_only_mode: bool = True
+        self.listen_mode: bool = False
         self.show_experimental: bool = False
         self._building_list = False
 
@@ -401,7 +402,7 @@ class EcuDiagnosticsPage(Gtk.Box):
             return
         self.scan_btn.set_child(Adw.ButtonContent(icon_name="system-search-symbolic", label=_t("Bus-Scan")))
         self.scan_btn.remove_css_class("destructive-action")
-        self.scan_btn.set_sensitive(self.connected and not self.probing)
+        self.scan_btn.set_sensitive(self.connected and not self.probing and not self.listen_mode)
 
         if self.probing:
             self.probe_btn.set_label(_t("Stoppen"))
@@ -412,7 +413,11 @@ class EcuDiagnosticsPage(Gtk.Box):
             self.probe_btn.set_label(_t("Abfragen"))
             self.probe_btn.remove_css_class("destructive-action")
             self.probe_btn.add_css_class("suggested-action")
-            self.probe_btn.set_sensitive(self.connected and bool(ent and ent["ecus"]))
+            self.probe_btn.set_sensitive(self.connected and bool(ent and ent["ecus"]) and not self.listen_mode)
+
+    def set_listen_mode(self, enabled: bool):
+        self.listen_mode = bool(enabled)
+        self._sync_action_buttons()
 
     def set_security_state(self, read_only_mode: bool, show_experimental: bool = False):
         self.read_only_mode = bool(read_only_mode)
