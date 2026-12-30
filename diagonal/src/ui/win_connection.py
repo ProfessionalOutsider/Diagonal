@@ -577,7 +577,7 @@ class ConnectionMixin:
 
             self.connect_btn.set_sensitive(False)
 
-            threading.Thread(target=self._connect_worker, args=("DEMO", "Demo-Fahrzeug", "0", {}), daemon=True).start()
+            threading.Thread(target=self._connect_worker, args=("DEMO", _t("Demo-Fahrzeug"), "0", {}), daemon=True).start()
 
             return
 

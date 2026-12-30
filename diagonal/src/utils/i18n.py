@@ -1,6 +1,7 @@
 import json
 import locale
 import os
+import re
 
 SUPPORTED_LANGUAGES: list[tuple[str, str]] = [
     ("system", "Systemsprache (Auto) / System Default"),
@@ -126,6 +127,24 @@ def _t(text: str, *args, **kwargs) -> str:
         except Exception:
             return out
     return out
+
+
+_DURATION_PATTERNS = (
+    (re.compile(r"^(\d+) Std\. (\d{2}) Min\.$"), "{0} Std. {1} Min."),
+    (re.compile(r"^(\d+) Min\. (\d{2}) Sek\.$"), "{0} Min. {1} Sek."),
+    (re.compile(r"^(\d+) Sek\.$"), "{0} Sek."),
+)
+
+
+def localize_duration_text(text: str) -> str:
+    if not isinstance(text, str):
+        return str(text)
+    stripped = text.strip()
+    for pattern, template in _DURATION_PATTERNS:
+        match = pattern.fullmatch(stripped)
+        if match:
+            return _t(template, *match.groups())
+    return text
 
 
 def t(key: str, default: str | None = None, **kwargs) -> str:

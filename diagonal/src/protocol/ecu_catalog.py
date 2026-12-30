@@ -19,9 +19,9 @@ def compute_entry_status_meta(
     probe_res = probe_results_by_key.get(key) or {}
     if probe_res.get("dtcs"):
         n = len(dtcs) + len(probe_res["dtcs"])
-        return "🔴", f"{n} Fehler", 0
+        return "🔴", _t("{0} Fehler", n), 0
     if dtcs:
-        return "🔴", f"{len(dtcs)} Fehler", 0
+        return "🔴", _t("{0} Fehler", len(dtcs)), 0
     st = scan_statuses_by_key.get(key) or {}
     code = st.get("status")
     if code == "reachable":
@@ -90,7 +90,7 @@ def build_merged_ecu_catalog(
     ]
     ecm_entry = {
         "key": "ecm_builtin",
-        "name": "Motor (ECM)",
+        "name": _t("Motor (ECM)"),
         "addr": "7E0 / OBD-II",
         "plugins": [],
         "ecus": [],
@@ -105,7 +105,7 @@ def build_merged_ecu_catalog(
             continue
         entries.append({
             "key": f"dtc_{ecu_name}",
-            "name": ecu_name,
+            "name": _t(ecu_name),
             "addr": "CAN / KWP",
             "plugins": [],
             "ecus": [],
@@ -137,7 +137,7 @@ def build_merged_ecu_catalog(
             continue
 
         for ecu_cfg in p.get("ecus", []):
-            ename = str(ecu_cfg.get("name", p.get("name", "Steuergerät"))).strip()
+            ename = str(ecu_cfg.get("name", p.get("name", _t("Steuergerät")))).strip()
             tx = str(ecu_cfg.get("tx_id", "")).strip().upper() or "AUTO"
             rx = str(ecu_cfg.get("rx_id", "")).strip().upper()
             if "motor" in ename.lower() or "ecm" in ename.lower() or tx == "7E0":
@@ -184,7 +184,7 @@ def build_merged_ecu_catalog(
         ent["_rank"] = 0 if ent["is_builtin"] else rank
         ent["plugin"] = ent["plugins"][0] if ent["plugins"] else None
         ent["ecu"] = ent["ecus"][0] if ent["ecus"] else None
-        ent["dropdown_sub"] = f"{ent['addr']} • {st_txt} • {ent['brand']}"
+        ent["dropdown_sub"] = f"{ent['addr']} • {st_txt} • {_t(str(ent['brand']))}"
 
     entries.sort(key=lambda e: (e["_rank"], e["brand"], e["name"]))
     return entries, filter_label

@@ -1,6 +1,8 @@
 import hashlib
 import re
 
+from utils.i18n import _t
+
 _VIN_ALLOWED_RE = re.compile(r"^[A-HJ-NPR-Z0-9]{17}$")
 _SAFE_NAME_RE = re.compile(r"[^A-Za-z0-9._-]+")
 
@@ -18,13 +20,13 @@ def is_valid_vin_format(vin_raw: str | None) -> bool:
 def validate_vin_input(raw: str | None) -> tuple[bool, str, str]:
     norm = normalize_vin(raw)
     if not norm:
-        return False, "", "Bitte eine 17-stellige FIN eingeben."
+        return False, "", _t("Bitte eine 17-stellige FIN eingeben.")
     if len(norm) != 17:
-        return False, norm, f"FIN hat {len(norm)} Zeichen statt 17."
+        return False, norm, _t("FIN hat {0} Zeichen statt 17.", str(len(norm)))
     if any(ch in norm for ch in ("I", "O", "Q")):
-        return False, norm, "FIN darf gemäß ISO 3779 kein I, O oder Q enthalten."
+        return False, norm, _t("FIN darf gemäß ISO 3779 kein I, O oder Q enthalten.")
     if not _VIN_ALLOWED_RE.fullmatch(norm):
-        return False, norm, "FIN enthält ungültige Zeichen."
+        return False, norm, _t("FIN enthält ungültige Zeichen.")
     return True, norm, "OK"
 
 
