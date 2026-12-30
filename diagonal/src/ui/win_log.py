@@ -289,11 +289,11 @@ class LogMixin:
 
         self._toast(_t("Listen-Modus aktiv"))
 
-    def _on_listen_mode_stop_choice(self, choice: str):
+    def _exit_listen_mode(self):
 
-        if choice in ("anonymize", "original"):
+        if not self.listen_mode:
 
-            self._request_log_export("save", forced_anonymize=choice == "anonymize")
+            return
 
         self.listen_mode = False
 
@@ -302,6 +302,20 @@ class LogMixin:
         self._sync_safety_mode_ui()
 
         self.logger.log("INFO", _t("Listen-Modus beendet."))
+
+    def _on_listen_mode_stop_choice(self, choice: str):
+
+        if choice in ("anonymize", "original"):
+
+            self._request_log_export(
+                "save",
+                forced_anonymize=choice == "anonymize",
+                on_saved=self._exit_listen_mode,
+            )
+
+            return
+
+        self._exit_listen_mode()
 
     def _collect_known_vins_for_redaction(self) -> list[str]:
 
@@ -322,7 +336,7 @@ class LogMixin:
                 vins.append(clean)
 
         return vins
-    def _request_log_export(self, action_kind: str, forced_anonymize: bool | None = None):
+    def _request_log_export(self, action_kind: str, forced_anonymize: bool | None = None, on_saved=None):
 
         default_anon = bool(self.app_settings.get("redact_community_logs", True)) if forced_anonymize is None else forced_anonymize
 
@@ -412,7 +426,7 @@ class LogMixin:
 
                 dialog.set_initial_folder(Gio.File.new_for_path(exp_dir))
 
-            dialog.save(self, None, lambda d, r: self._on_export_log_finish(d, r, text, stat_note))
+            dialog.save(self, None, lambda d, r: self._on_export_log_finish(d, r, text, stat_note, on_saved=on_saved))
 
 
 
@@ -449,7 +463,7 @@ class LogMixin:
 
 
         show_log_anonymize_dialog(self, default_anon, _on_choice)
-    def _on_export_log_finish(self, dialog, result, log_text: str, stat_note: str):
+    def _on_export_log_finish(self, dialog, result, log_text: str, stat_note: str, on_saved=None):
 
         try:
 
@@ -478,6 +492,10 @@ class LogMixin:
                 self._autosave_active_session()
 
             self._toast(_t('Log gespeichert{0}', stat_note))
+
+            if on_saved:
+
+                on_saved()
 
         except GLib.Error:
 
