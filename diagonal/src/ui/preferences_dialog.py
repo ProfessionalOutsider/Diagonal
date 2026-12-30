@@ -3,7 +3,7 @@ import html
 import os
 from gi.repository import Adw, Gio, GLib, Gtk
 
-from utils.i18n import SUPPORTED_LANGUAGES, _t, get_translation_stats
+from utils.i18n import SUPPORTED_LANGUAGES, _t, get_translation_stats, localize_duration_text
 from utils.units import UNIT_SYSTEMS
 
 
@@ -565,12 +565,14 @@ class JobArchiveDialog(Adw.Dialog):
             if vin and _t("Nicht verfügbar") not in vin:
                 sub_parts.append(_t('FIN: {0}', vin))
             if job.get("duration_text"):
-                sub_parts.append(_t('Dauer: {0}', job['duration_text']))
+                sub_parts.append(_t('Dauer: {0}', localize_duration_text(str(job['duration_text']))))
             vmin, vmax = job.get("volt_min_v"), job.get("volt_max_v")
             if isinstance(vmin, (int, float)) and isinstance(vmax, (int, float)):
                 sub_parts.append(f"{vmin:.1f}–{vmax:.1f} V")
             if job.get("status"):
-                sub_parts.append(str(job["status"]).capitalize())
+                status = str(job["status"])
+                localized_status = _t(status)
+                sub_parts.append(localized_status if localized_status != status else status.capitalize())
             if job.get("work_note"):
                 sub_parts.append(job["work_note"].replace("\n", " ")[:48])
 

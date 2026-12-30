@@ -19,6 +19,7 @@ from protocol.plugin_loader import (
     plugin_brand_label,
 )
 from protocol.router import BUS_LABELS, ECU_FUNCTION_TABS, analyze_plugin_safety
+from protocol.report_builder import localize_vehicle_value
 from ui.plugin_widgets import XYCorridorWidget
 from utils.i18n import _t
 
@@ -319,7 +320,7 @@ class EcuDiagnosticsPage(Gtk.Box):
         t_lbl = box.get_first_child()
         a_lbl = box.get_last_child()
         if ent:
-            t_lbl.set_text(f"{ent['status_icon']} {ent['name']}")
+            t_lbl.set_text(f"{ent['status_icon']} {_t(str(ent['name']))}")
             a_lbl.set_text(ent["addr"])
         else:
             t_lbl.set_text(item.get_string())
@@ -346,7 +347,7 @@ class EcuDiagnosticsPage(Gtk.Box):
         t_lbl = box.get_first_child()
         s_lbl = box.get_last_child()
         if ent:
-            t_lbl.set_text(f"{ent['status_icon']} {ent['name']}")
+            t_lbl.set_text(f"{ent['status_icon']} {_t(str(ent['name']))}")
             s_lbl.set_text(ent["dropdown_sub"])
         else:
             t_lbl.set_text(item.get_string())
@@ -472,7 +473,7 @@ class EcuDiagnosticsPage(Gtk.Box):
         by_lbl: dict[str, dict] = {}
         seen: dict[str, int] = {}
         for ent in entries:
-            base = f"{ent['name']} ({ent['addr']}) • {ent['brand']}"
+            base = f"{_t(str(ent['name']))} ({ent['addr']}) • {_t(str(ent['brand']))}"
             cnt = seen.get(base, 0) + 1
             seen[base] = cnt
             lbl = base if cnt == 1 else f"{base} #{cnt}"
@@ -527,7 +528,7 @@ class EcuDiagnosticsPage(Gtk.Box):
         ent = self._current_entry()
         if not ent:
             return
-        self.ecu_title_lbl.set_text(ent["name"])
+        self.ecu_title_lbl.set_text(_t(str(ent["name"])))
         self._sync_action_buttons()
 
         for c in list(self.chips_box):
@@ -538,7 +539,7 @@ class EcuDiagnosticsPage(Gtk.Box):
         st = self.scan_statuses_by_key.get(ent["key"])
         if st:
             cls = {"reachable": "ecu-chip-green", "bus_unsupported": "ecu-chip-amber", "unreachable": "ecu-chip-amber"}.get(st.get("status"), "ecu-chip-blue")
-            self.chips_box.append(Gtk.Label(label=f"{ent['status_icon']} {st.get('detail', ent['status_text'])}", css_classes=["ecu-chip", cls]))
+            self.chips_box.append(Gtk.Label(label=f"{ent['status_icon']} {_t(str(st.get('detail', ent['status_text'])))}", css_classes=["ecu-chip", cls]))
         if self.gateway_detected is True:
             self.chips_box.append(Gtk.Label(label=_t("Gateway 710 erkannt"), css_classes=["ecu-chip", "ecu-chip-green"]))
         elif self.gateway_detected is False and st:
@@ -585,15 +586,15 @@ class EcuDiagnosticsPage(Gtk.Box):
         id_grp = Adw.PreferencesGroup(title=_t("Identifikation"))
         if ent.get("is_builtin"):
             rows = [
-                (_t("Fahrgestellnummer (VIN)"), self.vehicle_info.get("vin", _t("Unbekannt"))),
-                (_t("Kalibrier-ID (CALID)"), self.vehicle_info.get("calib", _t("Unbekannt"))),
-                (_t("Steuergerät / Bus"), self.vehicle_info.get("ecu", _t("Unbekannt"))),
-                ("OBD-Standard", self.vehicle_info.get("std", _t("Unbekannt"))),
-                (_t("MIL / Abgas-Status"), self.vehicle_info.get("mil", _t("Unbekannt"))),
+                ("vin", _t("Fahrgestellnummer (VIN)"), self.vehicle_info.get("vin", _t("Unbekannt"))),
+                ("calib", _t("Kalibrier-ID (CALID)"), self.vehicle_info.get("calib", _t("Unbekannt"))),
+                ("ecu", _t("Steuergerät / Bus"), self.vehicle_info.get("ecu", _t("Unbekannt"))),
+                ("std", _t("OBD-Standard"), self.vehicle_info.get("std", _t("Unbekannt"))),
+                ("mil", _t("MIL / Abgas-Status"), self.vehicle_info.get("mil", _t("Unbekannt"))),
             ]
-            for title, val in rows:
+            for key, title, val in rows:
                 r = Adw.ActionRow(title=_esc(title))
-                lbl = Gtk.Label(label=str(val), xalign=1, css_classes=["numeric"])
+                lbl = Gtk.Label(label=localize_vehicle_value(key, val), xalign=1, css_classes=["numeric"])
                 lbl.set_selectable(True)
                 lbl.set_ellipsize(Pango.EllipsizeMode.END)
                 lbl.set_max_width_chars(38)
@@ -602,8 +603,8 @@ class EcuDiagnosticsPage(Gtk.Box):
 
         if probe_res and probe_res.get("dids"):
             for d in probe_res["dids"]:
-                r = Adw.ActionRow(title=_esc(d["name"]), subtitle=_esc(_t('ID {0}', d['did'])))
-                lbl = Gtk.Label(label=str(d["value"]), css_classes=["title-4" if d["ok"] else "dim-label"])
+                r = Adw.ActionRow(title=_esc(_t(str(d["name"]))), subtitle=_esc(_t('ID {0}', d['did'])))
+                lbl = Gtk.Label(label=_t(str(d["value"])), css_classes=["title-4" if d["ok"] else "dim-label"])
                 lbl.set_selectable(True)
                 lbl.set_ellipsize(Pango.EllipsizeMode.END)
                 lbl.set_max_width_chars(38)

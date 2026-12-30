@@ -1,5 +1,7 @@
 import re
 
+from utils.i18n import _t
+
 PID_DEFINITIONS: dict[str, dict] = {
     "RV": {
         "name": "Batteriespannung (OBD-Pin 16)",
@@ -353,8 +355,8 @@ def read_readiness_status(transport, is_demo: bool = False) -> dict | None:
         return {
             "mil_on": True,
             "dtc_count": 2,
-            "fuel_type": "Otto (Fremdzünder)",
-            "monitors_ready": "Fehlzündung: Bereit • Kraftstoffsystem: Bereit • Komponenten: Bereit • Kat: Nicht bereit",
+            "fuel_type": _t("Otto (Fremdzünder)"),
+            "monitors_ready": _t("Fehlzündung: Bereit • Kraftstoffsystem: Bereit • Komponenten: Bereit • Kat: Nicht bereit"),
         }
 
     raw = transport.send_uds("01 01")
@@ -384,7 +386,7 @@ def read_readiness_status(transport, is_demo: bool = False) -> dict | None:
     mil_on = bool(a & 0x80)
     dtc_count = a & 0x7F
     is_diesel = bool(b & 0x08)
-    fuel_type = "Diesel (Selbstzünder)" if is_diesel else "Otto (Fremdzünder)"
+    fuel_type = _t("Diesel (Selbstzünder)") if is_diesel else _t("Otto (Fremdzünder)")
 
     monitors: list[str] = []
     for avail_mask, inc_mask, label in (
@@ -393,7 +395,7 @@ def read_readiness_status(transport, is_demo: bool = False) -> dict | None:
         (0x04, 0x40, "Komponenten"),
     ):
         if b & avail_mask:
-            monitors.append(f"{label}: {'Nicht bereit' if (b & inc_mask) else 'Bereit'}")
+            monitors.append(f"{_t(label)}: {_t('Nicht bereit') if (b & inc_mask) else _t('Bereit')}")
 
     non_cont = (
         (
@@ -417,13 +419,13 @@ def read_readiness_status(transport, is_demo: bool = False) -> dict | None:
     )
     for bit_mask, label in non_cont:
         if c & bit_mask:
-            monitors.append(f"{label}: {'Nicht bereit' if (d & bit_mask) else 'Bereit'}")
+            monitors.append(f"{_t(label)}: {_t('Nicht bereit') if (d & bit_mask) else _t('Bereit')}")
 
     return {
         "mil_on": mil_on,
         "dtc_count": dtc_count,
         "fuel_type": fuel_type,
-        "monitors_ready": " • ".join(monitors) if monitors else "Keine Monitore gemeldet",
+        "monitors_ready": " • ".join(monitors) if monitors else _t("Keine Monitore gemeldet"),
     }
 
 

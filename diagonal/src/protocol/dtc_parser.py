@@ -209,7 +209,7 @@ class DTCParser:
                     continue
                 entries = DTCParser._decode_pairs(payload[2:], status_label)
                 if entries:
-                    ecu_name = _t(DTCParser.ECU_NAMES.get(ecu_id, f"Steuergerät ({ecu_id})"))
+                    ecu_name = _t(DTCParser.ECU_NAMES[ecu_id]) if ecu_id in DTCParser.ECU_NAMES else _t("Steuergerät ({0})", ecu_id)
                     results.setdefault(ecu_name, []).extend(entries)
             return results
 
@@ -241,14 +241,14 @@ class DTCParser:
 def read_all_dtcs(transport, is_demo: bool = False) -> dict[str, list[dict]]:
     if is_demo:
         return {
-            "Motorsteuergerät (ECM)": [
+            _t("Motorsteuergerät (ECM)"): [
                 {"code": "P0301", "desc": _t(COMMON_DTC_DESCRIPTIONS["P0301"]), "status": _t("Aktiv (Mode 03)")},
                 {"code": "P0171", "desc": _t(COMMON_DTC_DESCRIPTIONS["P0171"]), "status": _t("Sporadisch (Mode 07)")},
             ],
-            "Getriebesteuergerät (TCM)": [
+            _t("Getriebesteuergerät (TCM)"): [
                 {"code": "P0700", "desc": _t(COMMON_DTC_DESCRIPTIONS["P0700"]), "status": _t("Aktiv (Mode 03)")},
             ],
-            "ABS/ESP-Steuergerät": [
+            _t("ABS/ESP-Steuergerät"): [
                 {"code": "C0035", "desc": _t(COMMON_DTC_DESCRIPTIONS["C0035"]), "status": _t("Aktiv (Mode 03)")},
             ],
         }

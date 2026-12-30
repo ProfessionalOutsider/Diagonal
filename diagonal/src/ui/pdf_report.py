@@ -1,4 +1,5 @@
 import datetime
+import html
 import os
 import re
 import cairo
@@ -29,7 +30,7 @@ CHART_PALETTE = [
 ]
 
 
-from protocol.report_builder import ReportSection
+from protocol.report_builder import ReportSection, localize_vehicle_value
 from utils.atomic import atomic_output_path
 from utils.i18n import _t
 
@@ -40,7 +41,7 @@ def _make_layout(cr, font_desc: str, text: str, width_pt: float, align=Pango.Ali
     layout.set_width(int(max(width_pt, 20) * Pango.SCALE))
     layout.set_wrap(Pango.WrapMode.WORD_CHAR)
     layout.set_alignment(align)
-    layout.set_text(str(text or ""), -1)
+    layout.set_text(html.unescape(str(text or "")), -1)
     _ink, logical = layout.get_pixel_extents()
     return layout, max(float(logical.height), 10.0)
 
@@ -66,8 +67,8 @@ class _ReportDocument:
         sections: list[ReportSection] | None = None,
         show_vehicle_card: bool = True,
     ):
-        self.title = title
-        self.subtitle = subtitle
+        self.title = _t(title)
+        self.subtitle = _t(subtitle)
         self.vehicle_info = vehicle_info or {}
         self.customer_info = customer_info or {}
         self.workshop_info = workshop_info or {}
@@ -99,24 +100,24 @@ class _ReportDocument:
         cust_lines = []
         for k, lbl in (
             ("name", "Kunde"),
-            ("plate", _t("Kennzeichen")),
-            ("city", _t("Ort / Anschrift")),
-            ("phone", _t("Telefon")),
+            ("plate", "Kennzeichen"),
+            ("city", "Ort / Anschrift"),
+            ("phone", "Telefon"),
             ("vehicle", "Modell"),
-            ("mileage", "km-Stand"),
-            ("order_no", "Auftrags-Nr."),
-            ("note", "Beanstandung"),
+            ("mileage", "Kilometerstand"),
+            ("order_no", "Auftragsnummer"),
+            ("note", "Kundenbeanstandung / Symptom"),
         ):
             val = str(self.customer_info.get(k, "")).strip()
             if val:
-                cust_lines.append(f"{lbl}: {val}")
+                cust_lines.append(f"{_t(lbl)}: {val}")
 
         veh_lines = []
         if self.show_vehicle_card and self.vehicle_info:
-            for k, lbl in (("vin", _t("FIN / VIN")), ("ecu", _t("Bus / ECU")), ("calib", "CALID"), ("volt", "Spannung")):
+            for k, lbl in (("vin", "FIN / VIN"), ("ecu", "Bus / ECU"), ("calib", "Kalibrierungs-ID (CALID)"), ("volt", "Bordnetzspannung")):
                 val = str(self.vehicle_info.get(k, "")).strip()
-                if val and val != "Unbekannt":
-                    veh_lines.append(f"{lbl}: {val}")
+                if val and val not in ("Unbekannt", _t("Unbekannt")):
+                    veh_lines.append(f"{_t(lbl)}: {localize_vehicle_value(k, val)}")
         return cust_lines, veh_lines
 
     def _draw_compact_chart(self, cr, x: float, y: float, w: float, h: float, chart_data: dict):
@@ -158,7 +159,7 @@ class _ReportDocument:
             cr.stroke()
         cr.restore()
 
-        x_lbl = str(chart_data.get("x_label", "Messzeit"))
+        x_lbl = _t(str(chart_data.get("x_label", "Messzeit")))
         lbl_lay, _ = _make_layout(cr, "Sans 7.5", x_lbl, pw, align=Pango.Alignment.RIGHT)
         _draw_layout(cr, lbl_lay, x + pad_l, y + h - 14.0, (0.45, 0.47, 0.52))
 
@@ -224,7 +225,7 @@ class _ReportDocument:
             v_lay, v_h = _make_layout(cr, "Sans 8.8", "\n".join(veh_lines), col_w - 16) if veh_lines else (None, 0.0)
             card_h = max(c_h, v_h) + 28
             if _active():
-                for idx_c, (lay, label_hdr) in enumerate(((c_lay, _t("KUNDENDATEN / AUFTRAG")), (v_lay, "FAHRZEUGDATEN"))):
+                for idx_c, (lay, label_hdr) in enumerate(((c_lay, _t("KUNDENDATEN / AUFTRAG")), (v_lay, _t("FAHRZEUGDATEN")))):
                     if not lay:
                         continue
                     bx = MARGIN_L + (col_w + 10 if (both and idx_c == 1) else 0.0)
@@ -383,7 +384,7 @@ class PrintPreviewDialog(Adw.Dialog):
         if self.export_dir and os.path.isdir(self.export_dir):
             dialog.set_initial_folder(Gio.File.new_for_path(self.export_dir))
         f_filter = Gtk.FileFilter()
-        f_filter.set_name("PDF-Dokument (*.pdf)")
+        f_filter.set_name(_t("PDF-Dokument (*.pdf)"))
         f_filter.add_pattern("*.pdf")
         dialog.set_default_filter(f_filter)
         dialog.save(self.parent_win, None, self._on_save_pdf_finish)

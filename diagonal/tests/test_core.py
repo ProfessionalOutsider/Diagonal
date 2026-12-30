@@ -1448,6 +1448,72 @@ class FreezeHygieneAndSignatureTests(unittest.TestCase):
         self.assertIn("ABS (TX 243 / RX 643)", rep_txt)
         self.assertIn("1A 90 (FIN): W0L00000000000000", rep_txt)
 
+    def test_report_builder_english_localization(self):
+        from utils.i18n import localize_duration_text, set_language
+        from protocol.pid_defs import read_readiness_status
+        from protocol.report_builder import localize_vehicle_value
+
+        try:
+            set_language("en")
+            self.assertEqual(localize_duration_text("15 Min. 00 Sek."), "15 min 00 s")
+            self.assertEqual(localize_duration_text("1 Std. 05 Min."), "1 h 05 min")
+            self.assertEqual(localize_vehicle_value("fuel", "Otto (Fremdzünder)"), "Petrol (spark ignition)")
+            self.assertEqual(
+                localize_vehicle_value("readiness", "Fehlzündung: Nicht bereit • Kat: Bereit"),
+                "Misfire: Not ready • Catalyst: Ready",
+            )
+            self.assertEqual(localize_vehicle_value("readiness", "Katalysator: Bereit"), "Catalyst: Ready")
+            demo = read_readiness_status(None, is_demo=True)
+            self.assertEqual(demo["fuel_type"], "Petrol (spark ignition)")
+            self.assertEqual(
+                demo["monitors_ready"],
+                "Misfire: Ready • Fuel system: Ready • Components: Ready • Catalyst: Not ready",
+            )
+
+            dtc_secs = build_dtc_report_sections(
+                {"Motorsteuergerät (ECM)": [{"code": "P0171", "desc": "Gemisch zu mager (Bank 1)", "status": "Aktiv"}]},
+                {"Motordrehzahl": "780 /min"},
+            )
+            self.assertEqual(dtc_secs[0].title, "Engine control module (ECM)")
+            self.assertEqual(dtc_secs[0].rows[0][1], "System too lean (bank 1) (Active)")
+            self.assertEqual(dtc_secs[1].rows[0][0], "Engine RPM")
+
+            job_secs = build_job_summary_sections({
+                "duration_text": "15 Min. 00 Sek.",
+                "vehicle_info": {"fuel": "Otto (Fremdzünder)", "readiness": "Fehlzündung: Nicht bereit • Kat: Bereit"},
+                "dtc_report": "=== Diagonal Fehlerbericht (2026-12-27 04:00) ===\n[Motorsteuergerät (ECM)]\n  - P0171 (Aktiv): Gemisch zu mager (Bank 1)",
+            })
+            self.assertTrue(any(value == "15 min 00 s" for _label, value in job_secs[0].rows))
+            vehicle_section = next(section for section in job_secs if section.title == "Vehicle Data")
+            vehicle_rows = dict(vehicle_section.rows)
+            self.assertEqual(vehicle_rows["Fuel Type"], "Petrol (spark ignition)")
+            self.assertEqual(vehicle_rows["Readiness Monitors"], "Misfire: Not ready • Catalyst: Ready")
+            report_section = next(section for section in job_secs if section.title == "Fault Code Report")
+            self.assertIn("Engine control module (ECM)", report_section.note)
+            self.assertIn("System too lean (bank 1)", report_section.note)
+            self.assertIn("Diagonal Fault Report", report_section.note)
+
+            probe = format_ecu_probe_report({
+                "ecu_name": "ABS/ESP-Steuergerät",
+                "tx_id": "243",
+                "rx_id": "643",
+                "dids": [{"did": "1A 90", "name": "FIN / VIN", "value": "TEST"}],
+                "dtcs": [{"code": "P0171", "status": "Aktiv"}],
+            })
+            self.assertIn("ABS/ESP module", probe)
+            self.assertIn("1A 90 (VIN): TEST", probe)
+            self.assertIn("P0171: Active", probe)
+        finally:
+            set_language("de")
+
+        with open(os.path.join(SRC_DIR, "ui", "pdf_report.py"), "r", encoding="utf-8") as fh:
+            pdf_txt = fh.read()
+        self.assertIn('_t("FAHRZEUGDATEN")', pdf_txt)
+        self.assertIn('html.unescape(str(text or ""))', pdf_txt)
+        self.assertIn('cust_lines.append(f"{_t(lbl)}: {val}")', pdf_txt)
+        self.assertIn('veh_lines.append(f"{_t(lbl)}: {localize_vehicle_value(k, val)}")', pdf_txt)
+        self.assertNotIn('("mileage", "km-Stand")', pdf_txt)
+
     def test_release_readiness_csv_crosshair_and_clean_ui(self):
         from protocol.plugin_loader import APP_VERSION
         self.assertEqual(APP_VERSION, "1.1.1")
@@ -1503,7 +1569,7 @@ class FreezeHygieneAndSignatureTests(unittest.TestCase):
         self.assertIn("os.path.islink(path)", pdf_txt)
 
     def test_i18n_en_json_completeness_placeholders_and_system_locale(self):
-        from utils.i18n import _t, get_language, get_translation_stats, set_language
+        from utils.i18n import _t, get_language, get_translation_stats, localize_duration_text, set_language
         from protocol.report_builder import build_dtc_report_sections
 
         en_path = os.path.join(SRC_DIR, "i18n", "en.json")
@@ -1513,9 +1579,19 @@ class FreezeHygieneAndSignatureTests(unittest.TestCase):
 
         from protocol.pid_defs import PID_DEFINITIONS
         from protocol.router import AdapterProfile, assess_adapter_quality
+        from protocol.dtc_parser import COMMON_DTC_DESCRIPTIONS, DTCParser
         for pid in PID_DEFINITIONS.values():
             self.assertIn(pid["name"], en_map)
             self.assertIn(pid["cat"], en_map)
+        for value in list(COMMON_DTC_DESCRIPTIONS.values()) + list(DTCParser.ECU_NAMES.values()):
+            self.assertIn(value, en_map)
+        for value in (
+            "Otto (Fremdzünder)", "Diesel (Selbstzünder)", "Fehlzündung", "Kraftstoffsystem",
+            "Komponenten", "Kat", "Kat-Heizung", "Tankentlüftung", "Sekundärluft",
+            "Lambdasonde", "Sondenheizung", "Partikelfilter (DPF)", "NMHC-Kat", "NOx-Kat",
+            "Ladedruck", "Abgassensor", "AGR/VVT", "Nicht bereit", "Bereit", "Keine Monitore gemeldet",
+        ):
+            self.assertIn(value, en_map)
 
         # 1. Keine Import-Zeit _t/t-Aufrufe + 100 % Vollständigkeit aller _t("...") in en.json
         ph_re = re.compile(r"\{(\d+)[^}]*\}")
@@ -1584,6 +1660,7 @@ class FreezeHygieneAndSignatureTests(unittest.TestCase):
             self.assertEqual(_t("Min {0}  •  Ø {1}  •  Max {2}", "13.7", "13.9", "14.0"), "Min 13.7  •  Avg 13.9  •  Max 14.0")
             self.assertEqual(_t(PID_DEFINITIONS["0C"]["name"]), "Engine RPM")
             self.assertEqual(_t("Metrisch"), "Metric")
+            self.assertEqual(localize_duration_text("15 Min. 00 Sek."), "15 min 00 s")
             demo_quality = assess_adapter_quality(AdapterProfile(transport_kind="demo"))
             self.assertEqual(demo_quality["label"], "Demo simulation")
             self.assertEqual(demo_quality["hint"], "Virtual adapter active")
