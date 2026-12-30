@@ -161,6 +161,8 @@ class LogMixin:
 
         self.listen_mode_btn.add_css_class("pill")
 
+        self.listen_mode_btn.add_css_class("listen-mode-button")
+
         self.listen_mode_btn.connect("clicked", self._on_listen_mode_clicked)
 
         header_box.append(self.listen_mode_btn)
@@ -289,9 +291,9 @@ class LogMixin:
 
     def _on_listen_mode_stop_choice(self, choice: str):
 
-        if choice == "anonymize":
+        if choice in ("anonymize", "original"):
 
-            self._request_log_export("save", forced_anonymize=True)
+            self._request_log_export("save", forced_anonymize=choice == "anonymize")
 
         self.listen_mode = False
 

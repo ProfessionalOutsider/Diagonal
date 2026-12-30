@@ -16,7 +16,7 @@ Writing diagnostics can, in the worst case, lock ECUs or disturb safety-relevant
 
 ## Read-only listen mode
 
-The Log tab can enable **Listen mode** for a read-only session. It stops live polling and background tester-present signals and blocks non-read-only commands in the transport layer. It does not record raw CAN traffic. An active session is saved before activation; on exit, the log can be exported anonymously through the normal export dialog.
+The Log tab can enable **Listen mode** for a read-only session. It stops live polling and background tester-present signals and blocks non-read-only commands in the transport layer. It does not record raw CAN traffic. An active session is saved before activation; on exit, the log can be exported anonymously or with the original VIN through the normal export dialog.
 
 ## Flatpak sandbox & permissions
 

@@ -316,7 +316,11 @@ class ShellMixin:
 
             self.listen_mode_btn.remove_css_class("destructive-action")
 
-            self.listen_mode_btn.add_css_class("destructive-action" if listen else "suggested-action")
+            self.listen_mode_btn.remove_css_class("listen-mode-active")
+
+            if listen:
+
+                self.listen_mode_btn.add_css_class("listen-mode-active")
 
         if hasattr(self, "raw_cmd_entry"):
 
@@ -627,7 +631,7 @@ class ShellMixin:
 
                 if r == "finish":
 
-                    self._open_session_finish_flow()
+                    self._open_session_finish_flow(close_after_finish=True)
 
                 elif r == "quit_keep":
 
@@ -946,7 +950,7 @@ class ShellMixin:
         dlg.connect("response", lambda _d, r: self._open_session_finish_flow() if r == "continue" else None)
 
         dlg.present(self)
-    def _open_session_finish_flow(self):
+    def _open_session_finish_flow(self, close_after_finish: bool = False):
 
         if not self.active_session:
 
@@ -972,10 +976,10 @@ class ShellMixin:
 
             connected=self.connected_target is not None,
 
-            on_action=self._handle_session_finish_result,
+            on_action=lambda action, payload: self._handle_session_finish_result(action, payload, close_after_finish),
 
         )
-    def _handle_session_finish_result(self, action_name: str, payload: dict):
+    def _handle_session_finish_result(self, action_name: str, payload: dict, close_after_finish: bool = False):
 
         if action_name == "cancel":
 
@@ -1084,6 +1088,12 @@ class ShellMixin:
         if disconnect_after and self.connected_target:
 
             self.disconnect_adapter()
+
+        if close_after_finish and action_name == "end_only":
+
+            self._closing_confirmed = True
+
+            self.close()
     def _build_export_target(self, category: str, slug: str, ext: str, anonymize: bool = False) -> tuple[str, str]:
 
         """Liefert (Ordner, Dateiname) innerhalb des Sitzungsordners oder Export-Root."""
