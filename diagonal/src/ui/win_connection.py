@@ -778,6 +778,10 @@ class ConnectionMixin:
             GLib.idle_add(self._on_connect_failed, "fail", _t("Verbindung fehlgeschlagen"), str(e))
     def _on_connected_ui(self, target, dev_name, level, title, detail):
 
+        self.listen_mode = False
+
+        self.bt.set_listen_mode(False)
+
         # Jede neue Verbindung setzt den Sicherheitsmodus automatisch auf Nur-Lesend zurück
 
         self._set_read_only_mode(True, silent=True)
@@ -978,6 +982,12 @@ class ConnectionMixin:
 
         return False
     def disconnect_adapter(self, force=False):
+
+        self.listen_mode = False
+
+        self.bt.set_listen_mode(False)
+
+        self._sync_safety_mode_ui()
 
         self._plugin_stop_event.set()
 

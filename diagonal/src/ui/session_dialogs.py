@@ -197,6 +197,35 @@ def show_log_anonymize_dialog(parent, default_anonymize: bool, on_choice):
     dlg.present(parent)
 
 
+def show_listen_mode_dialog(parent, on_confirm):
+    dlg = Adw.AlertDialog(
+        heading=_t("Listen-Modus aktivieren?"),
+        body=_t("Im Listen-Modus werden Live-Polling und nicht lesende Kommunikationen gestoppt. Die bisherige Sitzung wird gespeichert. Möchtest du fortfahren?"),
+    )
+    dlg.add_response("cancel", _t("Abbrechen"))
+    dlg.add_response("activate", _t("Sitzung speichern & aktivieren"))
+    dlg.set_response_appearance("activate", Adw.ResponseAppearance.SUGGESTED)
+    dlg.set_default_response("cancel")
+    dlg.set_close_response("cancel")
+    dlg.connect("response", lambda _d, response: on_confirm() if response == "activate" and on_confirm else None)
+    dlg.present(parent)
+
+
+def show_listen_mode_stop_dialog(parent, on_choice):
+    dlg = Adw.AlertDialog(
+        heading=_t("Listen-Modus beenden?"),
+        body=_t("Möchtest du den Diagnose-Log anonymisiert speichern, ohne Export fortfahren oder den Vorgang abbrechen?"),
+    )
+    dlg.add_response("cancel", _t("Abbrechen"))
+    dlg.add_response("skip", _t("Nein"))
+    dlg.add_response("anonymize", _t("Ja, anonym"))
+    dlg.set_response_appearance("anonymize", Adw.ResponseAppearance.SUGGESTED)
+    dlg.set_default_response("anonymize")
+    dlg.set_close_response("cancel")
+    dlg.connect("response", lambda _d, response: on_choice(response) if response in ("anonymize", "skip") and on_choice else None)
+    dlg.present(parent)
+
+
 def show_safety_unlock_dialog(parent, on_unlock):
     """Ausdrückliche Bestätigung zum Verlassen des Nur-Lesend-Modus."""
     dlg = Adw.AlertDialog(
