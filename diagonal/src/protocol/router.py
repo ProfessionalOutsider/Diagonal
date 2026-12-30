@@ -73,7 +73,7 @@ _READ_ONLY_AT_PATTERNS = tuple(
         r"ATFCSD(?:[0-9A-F]{2}){1,3}",
         r"ATFCSM[01]",
         r"ATSP[0-9A-C]",
-        r"ATST[0-9]+",
+        r"ATST[0-9A-F]{2}",
     )
 )
 
