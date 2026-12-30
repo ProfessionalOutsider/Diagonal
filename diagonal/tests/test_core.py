@@ -156,7 +156,7 @@ class SecurityClassifierAndGuardTests(unittest.TestCase):
         for cmd in (
             "01 0C", "22 F1 90", "03", "AT I", "ATI", "AT RV", "AT H1",
             "AT H0", "AT SH 7E0", "AT CRA 7E8", "AT SP 6",
-            "AT FC SD 30 00 00", "AT ST 19",
+            "AT FC SD 30 00 00", "AT ST 19", "AT ST 1F", "AT ST FF", "AT ST 00",
         ):
             self.assertTrue(is_read_only_transport_command(cmd), cmd)
 
@@ -168,7 +168,12 @@ class SecurityClassifierAndGuardTests(unittest.TestCase):
         self.assertEqual(transport.send_uds("AT H1"), "OK")
         self.assertEqual(transport.send_uds("AT SH 7E0"), "OK")
 
-        blocked_commands = ("2F F0 10 03 01", "31 01 02 03", "2E F1 90 41", "ATMA", "AT CSM 1", "AT CF 700", "AT\r\nH1", "01 0C\r2F F0 10 03 01")
+        blocked_commands = (
+            "2F F0 10 03 01", "31 01 02 03", "2E F1 90 41",
+            "ATMA", "AT CSM 1", "AT CF 700",
+            "AT ST 1", "AT ST 123", "AT ST GG",
+            "AT\r\nH1", "01 0C\r2F F0 10 03 01",
+        )
         for cmd in blocked_commands:
             self.assertFalse(is_read_only_transport_command(cmd), cmd)
             with self.assertRaises(PermissionError):
@@ -218,16 +223,21 @@ class SecurityClassifierAndGuardTests(unittest.TestCase):
             window_ui = fh.read()
         with open(os.path.join(SRC_DIR, "ui", "win_shared.py"), "r", encoding="utf-8") as fh:
             shared_ui = fh.read()
+        with open(os.path.join(SRC_DIR, "ui", "win_faults.py"), "r", encoding="utf-8") as fh:
+            faults_ui = fh.read()
 
         self.assertIn('dlg.add_response("anonymize", _t("Anonymisiert"))', dialogs)
         self.assertIn('dlg.add_response("original", _t("Mit echter FIN"))', dialogs)
         self.assertIn('dlg.add_response("skip", _t("Ohne Export"))', dialogs)
         self.assertIn("show_listen_mode_stop_dialog", log_ui)
         self.assertIn('forced_anonymize=choice == "anonymize"', log_ui)
+        self.assertIn("on_saved=self._exit_listen_mode", log_ui)
         self.assertIn("listen-mode-button", log_ui)
         self.assertIn("self.bt.set_listen_mode(True)", log_ui)
         self.assertIn("self.bt.set_listen_mode(False)", log_ui)
         self.assertIn("self.ecu_page.set_listen_mode(listen)", shell_ui)
+        self.assertIn('self.clear_dtc_btn.set_sensitive(self.connected_target is not None and not listen and not self._plugin_running)', shell_ui)
+        self.assertIn("and not self.listen_mode", faults_ui)
         self.assertIn("listen-mode-active", shell_ui)
         self.assertIn("close_after_finish=True", shell_ui)
         self.assertIn('close_after_finish and action_name == "end_only"', shell_ui)

@@ -320,7 +320,7 @@ class FaultsMixin:
 
         self.dtc_btn.set_sensitive(self.connected_target is not None and not self._plugin_running)
 
-        self.clear_dtc_btn.set_sensitive(self.connected_target is not None and not self._plugin_running)
+        self.clear_dtc_btn.set_sensitive(self.connected_target is not None and not self._plugin_running and not self.listen_mode)
 
         self.dtc_spinner.stop()
 

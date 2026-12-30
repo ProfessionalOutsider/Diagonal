@@ -334,6 +334,10 @@ class ShellMixin:
 
             self.live_btn.set_sensitive(self.connected_target is not None and not listen and not self._plugin_running)
 
+        if hasattr(self, "clear_dtc_btn"):
+
+            self.clear_dtc_btn.set_sensitive(self.connected_target is not None and not listen and not self._plugin_running)
+
         if hasattr(self, "ecu_page"):
 
             self.ecu_page.set_listen_mode(listen)
