@@ -150,6 +150,82 @@ class SecurityClassifierAndGuardTests(unittest.TestCase):
             lvl, _sid, _reason = classify_command_hex(bad)
             self.assertEqual(lvl, "blocked", f"Expected blocked for {bad!r}, got {lvl}")
 
+    def test_listen_mode_transport_guard_and_adapter_allowlist(self):
+        from protocol.router import is_read_only_transport_command
+
+        for cmd in (
+            "01 0C", "22 F1 90", "03", "AT I", "ATI", "AT RV", "AT H1",
+            "AT H0", "AT SH 7E0", "AT CRA 7E8", "AT SP 6",
+            "AT FC SD 30 00 00", "AT ST 19",
+        ):
+            self.assertTrue(is_read_only_transport_command(cmd), cmd)
+
+        inner = _StubTransport({"01 0C": "41 0C 1A 2B", "AT RV": "12.6V"})
+        logger = DiagnosticLogger()
+        transport = LoggingTransport(inner, logger)
+        transport.set_listen_mode(True)
+        self.assertEqual(transport.send_uds("01 0C"), "41 0C 1A 2B")
+        self.assertEqual(transport.send_uds("AT H1"), "OK")
+        self.assertEqual(transport.send_uds("AT SH 7E0"), "OK")
+
+        blocked_commands = ("2F F0 10 03 01", "31 01 02 03", "2E F1 90 41", "ATMA", "AT CSM 1", "AT CF 700", "AT\r\nH1", "01 0C\r2F F0 10 03 01")
+        for cmd in blocked_commands:
+            self.assertFalse(is_read_only_transport_command(cmd), cmd)
+            with self.assertRaises(PermissionError):
+                transport.send_uds(cmd)
+            self.assertNotIn(cmd, inner.sent)
+
+        from protocol.dtc_parser import read_all_dtcs
+
+        read_inner = _StubTransport()
+        read_transport = LoggingTransport(read_inner, DiagnosticLogger())
+        read_transport.set_listen_mode(True)
+        self.assertEqual(read_all_dtcs(read_transport), {})
+        self.assertEqual(read_inner.sent, ["AT H1", "03", "07", "0A", "AT H0"])
+
+        messages = [entry["msg"] for entry in logger.get_entries()]
+        self.assertFalse(any(cmd in msg for cmd in blocked_commands for msg in messages))
+        self.assertTrue(any("Nicht lesender Befehl blockiert" in msg for msg in messages))
+
+    def test_adapter_check_restores_settings_and_half_screen_layout(self):
+        from ui.adapter_check import check_adapter
+        from utils.window_layout import half_screen_window_size
+
+        transport = _StubTransport({
+            "ATI": "ELM327 v1.5",
+            "AT AL": "OK",
+            "AT SH 7E0": "OK",
+            "AT SP 6": "OK",
+            "09 02": "49 02 01 00",
+        })
+        level, _title, _detail = check_adapter(transport, default_proto="0")
+        self.assertEqual(level, "ok")
+        self.assertEqual(transport.sent[-2:], ["AT SH 7DF", "AT SP 0"])
+
+        self.assertEqual(half_screen_window_size(1920, 1080), (960, 540))
+        self.assertEqual(half_screen_window_size(1366, 768), (683, 384))
+        self.assertEqual(half_screen_window_size(0, 0), (1040, 680))
+        self.assertEqual(half_screen_window_size(800, 600), (400, 300))
+
+    def test_listen_mode_dialogs_and_guards_are_wired(self):
+        with open(os.path.join(SRC_DIR, "ui", "session_dialogs.py"), "r", encoding="utf-8") as fh:
+            dialogs = fh.read()
+        with open(os.path.join(SRC_DIR, "ui", "win_log.py"), "r", encoding="utf-8") as fh:
+            log_ui = fh.read()
+        with open(os.path.join(SRC_DIR, "ui", "win_shell.py"), "r", encoding="utf-8") as fh:
+            shell_ui = fh.read()
+        with open(os.path.join(SRC_DIR, "ui", "window.py"), "r", encoding="utf-8") as fh:
+            window_ui = fh.read()
+
+        self.assertIn('dlg.add_response("anonymize", _t("Ja, anonym"))', dialogs)
+        self.assertIn('dlg.add_response("skip", _t("Nein"))', dialogs)
+        self.assertIn("show_listen_mode_stop_dialog", log_ui)
+        self.assertIn("forced_anonymize=True", log_ui)
+        self.assertIn("self.bt.set_listen_mode(True)", log_ui)
+        self.assertIn("self.bt.set_listen_mode(False)", log_ui)
+        self.assertIn("self.ecu_page.set_listen_mode(listen)", shell_ui)
+        self.assertIn("half_screen_window_size(geom.width, geom.height)", window_ui)
+
     def test_analyze_plugin_safety_scans_ecu_actions_and_malformed_types(self):
         pl = {
             "id": "nested_act",
@@ -1516,7 +1592,7 @@ class FreezeHygieneAndSignatureTests(unittest.TestCase):
 
     def test_release_readiness_csv_crosshair_and_clean_ui(self):
         from protocol.plugin_loader import APP_VERSION
-        self.assertEqual(APP_VERSION, "1.1.1")
+        self.assertEqual(APP_VERSION, "1.2.0")
         self.assertFalse(os.path.exists(os.path.join(ROOT_DIR, "plugins_pack")))
         self.assertTrue(os.path.isfile(os.path.join(ROOT_DIR, ".github", "workflows", "ci.yml")))
         self.assertTrue(os.path.isfile(os.path.join(ROOT_DIR, ".github", "workflows", "docs.yml")))

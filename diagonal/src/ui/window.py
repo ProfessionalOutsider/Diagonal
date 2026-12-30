@@ -89,6 +89,7 @@ from utils.session_store import SessionStore
 from utils.settings_store import SettingsStore
 from utils.units import convert_value_and_unit
 from utils.vin import is_valid_vin_format, normalize_vin
+from utils.window_layout import half_screen_window_size
 
 from ui.win_connection import ConnectionMixin
 from ui.win_ecu import EcuMixin
@@ -179,6 +180,7 @@ class DiagonalWindow(
         self.is_demo_mode = False
 
         self.read_only_mode = True  # Fail-closed Standard auf jedem Start
+        self.listen_mode = False
 
         self.live_running = False
 
@@ -291,9 +293,8 @@ class DiagonalWindow(
 
         self.set_resizable(True)
 
-        self.set_size_request(460, 420)
-
         w, h = 1040, 680
+        min_w, min_h = 460, 420
 
         try:
 
@@ -309,14 +310,15 @@ class DiagonalWindow(
 
                     if geom.width > 0 and geom.height > 0:
 
-                        w = min(1220, max(580, int(geom.width * 0.88)))
-
-                        h = min(790, max(460, int(geom.height * 0.86)))
+                        w, h = half_screen_window_size(geom.width, geom.height)
+                        min_w = min(min_w, w)
+                        min_h = min(min_h, h)
 
         except Exception:
 
             pass
 
+        self.set_size_request(min_w, min_h)
         self.set_default_size(w, h)
     def _install_css(self):
 

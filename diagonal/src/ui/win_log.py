@@ -77,6 +77,8 @@ from ui.plugin_widgets import PluginManagerDialog, show_plugin_install_preview
 from ui.preferences_dialog import JobArchiveDialog, SettingsDialog
 from ui.session_dialogs import (
     show_action_prep_dialog,
+    show_listen_mode_dialog,
+    show_listen_mode_stop_dialog,
     show_log_anonymize_dialog,
     show_safety_unlock_dialog,
     show_session_finish_dialog,
@@ -155,6 +157,14 @@ class LogMixin:
 
         header_box.append(export_btn)
 
+        self.listen_mode_btn = Gtk.Button(label=_t("Listen-Modus"))
+
+        self.listen_mode_btn.add_css_class("pill")
+
+        self.listen_mode_btn.connect("clicked", self._on_listen_mode_clicked)
+
+        header_box.append(self.listen_mode_btn)
+
         box.append(header_box)
 
 
@@ -187,7 +197,7 @@ class LogMixin:
 
         self.raw_cmd_entry = Gtk.Entry(
 
-            placeholder_text=_t("Rohbefehl senden (z. B. AT I, AT RV, 01 00, 22 F1 90)…"),
+            placeholder_text=_t("Rohbefehl senden (z. B. 01 0C, 22 F1 90)…"),
 
             hexpand=True,
 
@@ -212,6 +222,85 @@ class LogMixin:
 
 
         self.view_stack.add_titled_with_icon(box, "log", _t("Log"), "utilities-terminal-symbolic")
+
+    def _on_listen_mode_clicked(self, _btn=None):
+
+        if self.listen_mode:
+
+            show_listen_mode_stop_dialog(self, self._on_listen_mode_stop_choice)
+
+            return
+
+        if self._plugin_running:
+
+            self._toast(_t("Aktive Diagnoseabfrage zuerst stoppen."))
+
+            return
+
+        if not self.connected_target:
+
+            self._toast(_t("Listen-Modus kann nur mit verbundenem Adapter aktiviert werden."))
+
+            return
+
+        show_listen_mode_dialog(self, self._activate_listen_mode)
+
+    def _activate_listen_mode(self):
+
+        if self.active_session:
+
+            self._sync_ui_into_active_session()
+
+            ok, _err = self.session_store.save_active_session(self.active_session)
+
+            if not ok:
+
+                self._toast(_t("Sitzung konnte nicht gespeichert werden; Listen-Modus nicht aktiviert."))
+
+                return
+
+        self._set_read_only_mode(True, silent=True)
+
+        self.listen_mode = True
+
+        self.bt.set_listen_mode(True)
+
+        self._plugin_stop_event.set()
+
+        if self.uds:
+
+            self.uds.stop_tester_present()
+
+        if self.live_running:
+
+            self._stop_live_silently()
+
+        else:
+
+            self.live_running = False
+
+            self._live_session_gen += 1
+
+        self._sync_safety_mode_ui()
+
+        self.logger.log("INFO", _t("Listen-Modus aktiviert (Nur lesend)."))
+
+        self._toast(_t("Listen-Modus aktiv"))
+
+    def _on_listen_mode_stop_choice(self, choice: str):
+
+        if choice == "anonymize":
+
+            self._request_log_export("save", forced_anonymize=True)
+
+        self.listen_mode = False
+
+        self.bt.set_listen_mode(False)
+
+        self._sync_safety_mode_ui()
+
+        self.logger.log("INFO", _t("Listen-Modus beendet."))
+
     def _collect_known_vins_for_redaction(self) -> list[str]:
 
         vins: list[str] = []
@@ -231,9 +320,9 @@ class LogMixin:
                 vins.append(clean)
 
         return vins
-    def _request_log_export(self, action_kind: str):
+    def _request_log_export(self, action_kind: str, forced_anonymize: bool | None = None):
 
-        default_anon = bool(self.app_settings.get("redact_community_logs", True))
+        default_anon = bool(self.app_settings.get("redact_community_logs", True)) if forced_anonymize is None else forced_anonymize
 
 
 
@@ -322,6 +411,14 @@ class LogMixin:
                 dialog.set_initial_folder(Gio.File.new_for_path(exp_dir))
 
             dialog.save(self, None, lambda d, r: self._on_export_log_finish(d, r, text, stat_note))
+
+
+
+        if forced_anonymize is not None:
+
+            _execute(default_anon)
+
+            return
 
 
 
@@ -421,6 +518,12 @@ class LogMixin:
         raw_txt = self.raw_cmd_entry.get_text()
 
         cmd = raw_txt.strip()
+
+        if self.listen_mode:
+
+            self._toast(_t("Listen-Modus: Rohbefehle sind gesperrt."))
+
+            return
 
         if not cmd or not self.obd or self._plugin_running:
 

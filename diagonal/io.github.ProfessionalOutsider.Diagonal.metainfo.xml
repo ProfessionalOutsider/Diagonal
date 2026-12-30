@@ -23,6 +23,11 @@
   <url type="bugtracker">https://github.com/ProfessionalOutsider/Diagonal/issues</url>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="1.2.0" date="2026-12-30">
+      <description>
+        <p>Adds a strict read-only listen mode for diagnostic logs with session saving and anonymous export, plus half-screen window defaults.</p>
+      </description>
+    </release>
     <release version="1.1.1" date="2026-12-27">
       <description>
         <p>Corrected English translations for dashboard metrics, adapter labels, and dynamic measurement values.</p>

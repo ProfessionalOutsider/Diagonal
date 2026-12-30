@@ -7,6 +7,7 @@ from collections import deque
 
 from utils.i18n import _t
 from utils.vin import is_valid_vin_format, normalize_vin
+from protocol.router import is_read_only_transport_command
 
 
 class PrivacyLeakError(RuntimeError):
@@ -358,6 +359,7 @@ class LoggingTransport:
         self._logger = logger
         self.lock = lock or threading.RLock()
         self.polling_context = False
+        self.listen_mode = False
         self.last_io_ts = time.monotonic()
         self.last_rtt_ms: int | None = None
         self._rtt_samples: deque[int] = deque(maxlen=5)
@@ -390,9 +392,15 @@ class LoggingTransport:
         if hasattr(self._inner, "close"):
             return self._inner.close()
 
+    def set_listen_mode(self, enabled: bool):
+        self.listen_mode = bool(enabled)
+
     def send_uds(self, cmd):
         cmd_clean = str(cmd).strip()
         is_poll = self.polling_context
+        if self.listen_mode and not is_read_only_transport_command(cmd_clean):
+            self._logger.log("WARN", _t("Listen-Modus: Nicht lesender Befehl blockiert."), is_polling=is_poll)
+            raise PermissionError(_t("Listen-Modus: Nur lesende Diagnosebefehle sind erlaubt."))
         self._logger.log("TX", cmd_clean, is_polling=is_poll)
         t0 = time.monotonic()
         try:

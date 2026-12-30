@@ -359,6 +359,12 @@ class EcuMixin:
         )
     def _on_ecu_probe_requested(self, *args):
 
+        if self.listen_mode:
+
+            self._toast(_t("Steuergeräte-Abfragen sind im Listen-Modus gesperrt."))
+
+            return
+
         ent = args[0] if args and isinstance(args[0], dict) else {}
 
         key = str(ent.get("key") or (args[0] if args and isinstance(args[0], str) else "ecu"))
@@ -442,6 +448,10 @@ class EcuMixin:
 
             self.export_csv_btn.set_sensitive(bool(self.recorded_samples))
     def _start_ecu_probe_worker(self, key: str, plugin: dict | None, ecu_cfg: dict):
+
+        if self.listen_mode:
+
+            return
 
         self._plugin_running = True
 
@@ -543,6 +553,12 @@ class EcuMixin:
         return False
     def _on_ecu_bus_scan_requested(self, candidates: list[dict] | None = None):
 
+        if self.listen_mode:
+
+            self._toast(_t("Steuergeräte-Abfragen sind im Listen-Modus gesperrt."))
+
+            return
+
         if self._plugin_running:
 
             self._plugin_stop_event.set()
@@ -595,6 +611,10 @@ class EcuMixin:
 
         _launch()
     def _start_ecu_scan_worker(self, entries: list[dict]):
+
+        if self.listen_mode:
+
+            return
 
         self._plugin_running = True
 
@@ -717,6 +737,12 @@ class EcuMixin:
         return [str(item).strip() for item in raw if str(item).strip()]
     def _on_ecu_action_requested(self, *args):
 
+        if self.listen_mode:
+
+            self._toast(_t("Listen-Modus: Actuator- und Schreibfunktionen sind gesperrt."))
+
+            return
+
         if not self.connected_target or self._plugin_running:
 
             self._toast(_t("Bitte zuerst Adapter verbinden."))
@@ -792,6 +818,12 @@ class EcuMixin:
 
         return False
     def _run_interactive_ecu_action(self, ecu_cfg: dict, act: dict, plugin: dict | None = None):
+
+        if self.listen_mode:
+
+            self._toast(_t("Listen-Modus: Actuator- und Schreibfunktionen sind gesperrt."))
+
+            return
 
         if not self.connected_target or self._plugin_running:
 

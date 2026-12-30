@@ -531,6 +531,10 @@ class VehicleMixin:
 
             return True
 
+        if self.listen_mode:
+
+            return True
+
         self._update_link_badge()
 
         if self._plugin_running or self._vehicle_loading or self._watchdog_busy:
@@ -561,6 +565,12 @@ class VehicleMixin:
 
         return True
     def _watchdog_poll_worker(self):
+
+        if self.listen_mode:
+
+            self._watchdog_busy = False
+
+            return
 
         try:
 
