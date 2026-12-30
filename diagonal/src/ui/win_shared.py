@@ -81,6 +81,17 @@ APP_CSS = """
     background-color: alpha(@warning_color, 0.18);
     color: @warning_color;
 }
+.listen-mode-button {
+    border: 1px solid alpha(@warning_color, 0.35);
+    background-color: alpha(@warning_color, 0.10);
+    color: @warning_color;
+}
+.listen-mode-button:hover {
+    background-color: alpha(@warning_color, 0.18);
+}
+.listen-mode-button.listen-mode-active {
+    background-color: alpha(@warning_color, 0.22);
+}
 .ecu-sidebar {
     background-color: alpha(@window_fg_color, 0.03);
     border-right: 1px solid alpha(@window_fg_color, 0.10);

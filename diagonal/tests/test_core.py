@@ -216,15 +216,37 @@ class SecurityClassifierAndGuardTests(unittest.TestCase):
             shell_ui = fh.read()
         with open(os.path.join(SRC_DIR, "ui", "window.py"), "r", encoding="utf-8") as fh:
             window_ui = fh.read()
+        with open(os.path.join(SRC_DIR, "ui", "win_shared.py"), "r", encoding="utf-8") as fh:
+            shared_ui = fh.read()
 
-        self.assertIn('dlg.add_response("anonymize", _t("Ja, anonym"))', dialogs)
-        self.assertIn('dlg.add_response("skip", _t("Nein"))', dialogs)
+        self.assertIn('dlg.add_response("anonymize", _t("Anonymisiert"))', dialogs)
+        self.assertIn('dlg.add_response("original", _t("Mit echter FIN"))', dialogs)
+        self.assertIn('dlg.add_response("skip", _t("Ohne Export"))', dialogs)
         self.assertIn("show_listen_mode_stop_dialog", log_ui)
-        self.assertIn("forced_anonymize=True", log_ui)
+        self.assertIn('forced_anonymize=choice == "anonymize"', log_ui)
+        self.assertIn("listen-mode-button", log_ui)
         self.assertIn("self.bt.set_listen_mode(True)", log_ui)
         self.assertIn("self.bt.set_listen_mode(False)", log_ui)
         self.assertIn("self.ecu_page.set_listen_mode(listen)", shell_ui)
+        self.assertIn("listen-mode-active", shell_ui)
+        self.assertIn("close_after_finish=True", shell_ui)
+        self.assertIn('close_after_finish and action_name == "end_only"', shell_ui)
         self.assertIn("half_screen_window_size(geom.width, geom.height)", window_ui)
+        self.assertIn(".listen-mode-button", shared_ui)
+        self.assertIn("@warning_color", shared_ui)
+
+    def test_listen_mode_export_modes_keep_original_and_anonymous_distinct(self):
+        dummy_vin = "W0L00000000000001"
+        logger = DiagnosticLogger()
+        logger.set_adapter_info(VIN=dummy_vin)
+        logger.log("INFO", f"VIN: {dummy_vin}")
+
+        original = logger.build_export_text(redact_sensitive=False)
+        anonymous = logger.build_export_text(redact_sensitive=True)
+
+        self.assertIn(dummy_vin, original)
+        self.assertNotIn(dummy_vin, anonymous)
+        self.assertIn("*******", anonymous)
 
     def test_analyze_plugin_safety_scans_ecu_actions_and_malformed_types(self):
         pl = {
@@ -1592,7 +1614,7 @@ class FreezeHygieneAndSignatureTests(unittest.TestCase):
 
     def test_release_readiness_csv_crosshair_and_clean_ui(self):
         from protocol.plugin_loader import APP_VERSION
-        self.assertEqual(APP_VERSION, "1.2.0")
+        self.assertEqual(APP_VERSION, "1.2.1")
         self.assertFalse(os.path.exists(os.path.join(ROOT_DIR, "plugins_pack")))
         self.assertTrue(os.path.isfile(os.path.join(ROOT_DIR, ".github", "workflows", "ci.yml")))
         self.assertTrue(os.path.isfile(os.path.join(ROOT_DIR, ".github", "workflows", "docs.yml")))
