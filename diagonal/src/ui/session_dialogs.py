@@ -214,15 +214,16 @@ def show_listen_mode_dialog(parent, on_confirm):
 def show_listen_mode_stop_dialog(parent, on_choice):
     dlg = Adw.AlertDialog(
         heading=_t("Listen-Modus beenden?"),
-        body=_t("Möchtest du den Diagnose-Log anonymisiert speichern, ohne Export fortfahren oder den Vorgang abbrechen?"),
+        body=_t("Wähle den Log-Export: anonymisiert oder mit echter FIN (Original, nur lokal). Du kannst auch ohne Export fortfahren oder abbrechen."),
     )
     dlg.add_response("cancel", _t("Abbrechen"))
-    dlg.add_response("skip", _t("Nein"))
-    dlg.add_response("anonymize", _t("Ja, anonym"))
+    dlg.add_response("skip", _t("Ohne Export"))
+    dlg.add_response("original", _t("Mit echter FIN"))
+    dlg.add_response("anonymize", _t("Anonymisiert"))
     dlg.set_response_appearance("anonymize", Adw.ResponseAppearance.SUGGESTED)
     dlg.set_default_response("anonymize")
     dlg.set_close_response("cancel")
-    dlg.connect("response", lambda _d, response: on_choice(response) if response in ("anonymize", "skip") and on_choice else None)
+    dlg.connect("response", lambda _d, response: on_choice(response) if response in ("anonymize", "original", "skip") and on_choice else None)
     dlg.present(parent)
 
 
