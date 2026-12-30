@@ -58,6 +58,25 @@ BLOCKED_SIDS = {
 
 BLOCKED_PREFIXES = ("AT", "ST")
 
+_READ_ONLY_AT_COMMANDS = {
+    "ATI", "STI", "ATRV", "ATDP", "ATDPN", "ATSP?", "ATH0", "ATH1",
+    "ATAR", "ATAL", "ATS0", "ATS1", "ATE0", "ATE1", "ATL0", "ATL1",
+    "ATCAF0", "ATCAF1",
+}
+
+_READ_ONLY_AT_PATTERNS = tuple(
+    re.compile(pattern)
+    for pattern in (
+        r"ATSH(?:[0-9A-F]{3}|[0-9A-F]{8})",
+        r"ATCRA(?:[0-9A-F]{3}|[0-9A-F]{8})",
+        r"ATFCSH[0-9A-F]{3}",
+        r"ATFCSD(?:[0-9A-F]{2}){1,3}",
+        r"ATFCSM[01]",
+        r"ATSP[0-9A-C]",
+        r"ATST[0-9]+",
+    )
+)
+
 
 @dataclass
 class AdapterProfile:
@@ -214,6 +233,21 @@ def classify_command_hex(cmd_raw: object) -> tuple[str, str, str]:
         return "write", sid, WRITE_CONTROL_SIDS[sid]
 
     return "blocked", sid, f"Unbekannter oder nicht freigegebener Service 0x{sid}"
+
+
+def is_read_only_transport_command(cmd_raw: object) -> bool:
+    if not isinstance(cmd_raw, str):
+        return False
+    if any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in cmd_raw):
+        return False
+    compact = re.sub(r"\s+", "", cmd_raw.strip().upper())
+    if not compact:
+        return False
+    if compact.startswith(("AT", "ST")):
+        if compact in _READ_ONLY_AT_COMMANDS:
+            return True
+        return any(pattern.fullmatch(compact) for pattern in _READ_ONLY_AT_PATTERNS)
+    return classify_command_hex(cmd_raw)[0] == "read_only"
 
 
 def _inspect_hex_entry(cmd_hex: str, label: str, write_cmds: list[str], interactive_cmds: list[str], blocked_cmds: list[str]):

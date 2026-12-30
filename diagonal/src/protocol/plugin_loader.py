@@ -22,7 +22,7 @@ TRUST_LABELS = {
 
 _DEMO_VERIFIED_MARKERS = ("muster", "demo", "simulation", "beispiel", "example", "placeholder", "ungetestet")
 
-APP_VERSION = "1.1.1"
+APP_VERSION = "1.2.0"
 
 MAX_PLUGIN_FILE_BYTES = 512 * 1024        # 512 KB pro JSON-Plugin
 MAX_ZIP_TOTAL_BYTES = 2 * 1024 * 1024     # 2 MB entpackt gesamt

@@ -601,6 +601,12 @@ class LiveDataMixin:
             self._save_tiles()
     def toggle_live_data(self, _btn):
 
+        if self.listen_mode:
+
+            self._toast(_t("Live-Polling ist im Listen-Modus gesperrt."))
+
+            return
+
         if self._plugin_running:
 
             return
@@ -629,6 +635,10 @@ class LiveDataMixin:
 
             threading.Thread(target=self._live_loop, args=(gen,), daemon=True).start()
     def _read_single_pid(self, tile):
+
+        if self.listen_mode:
+
+            return None
 
         if self.is_demo_mode:
 
@@ -690,7 +700,7 @@ class LiveDataMixin:
         return val
     def _live_loop(self, session_gen: int):
 
-        while self.live_running and self.obd and not self._plugin_running and self._live_session_gen == session_gen:
+        while self.live_running and self.obd and not self._plugin_running and not self.listen_mode and self._live_session_gen == session_gen:
 
             tiles = list(self.active_tiles)
 
@@ -712,7 +722,7 @@ class LiveDataMixin:
 
             for tile in tiles:
 
-                if not self.live_running or not self.obd or self._plugin_running or self._live_session_gen != session_gen:
+                if not self.live_running or not self.obd or self._plugin_running or self.listen_mode or self._live_session_gen != session_gen:
 
                     break
 
