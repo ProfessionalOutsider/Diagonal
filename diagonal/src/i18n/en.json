@@ -1057,5 +1057,9 @@
   "Listen beenden": "Exit listen mode",
   "Live-Polling ist im Listen-Modus gesperrt.": "Live polling is blocked in listen mode.",
   "Steuergeräte-Abfragen sind im Listen-Modus gesperrt.": "ECU queries are blocked in listen mode.",
-  "Listen-Modus: Actuator- und Schreibfunktionen sind gesperrt.": "Listen mode: actuator and write functions are blocked."
+  "Listen-Modus: Actuator- und Schreibfunktionen sind gesperrt.": "Listen mode: actuator and write functions are blocked.",
+  "Wähle den Log-Export: anonymisiert oder mit echter FIN (Original, nur lokal). Du kannst auch ohne Export fortfahren oder abbrechen.": "Choose the log export: anonymous or with the real VIN (original, stored locally only). You can also continue without exporting or cancel.",
+  "Ohne Export": "Without export",
+  "Mit echter FIN": "With real VIN",
+  "Anonymisiert": "Anonymized"
 }
