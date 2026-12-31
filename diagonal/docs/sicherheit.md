@@ -14,9 +14,12 @@ Writing diagnostics can, in the worst case, lock ECUs or disturb safety-relevant
 | **Clean shutdown** | Actuator/routine actions require a `stop_cmd` unless `allow_without_stop` is explicitly set. A `finally` block sends the reset and restores the session (`TesterPresent`/standard session) afterward. |
 | **Filesystem & exports** | Transport commands allow only ASCII without control characters (`< 0x20`/`0x7F`); exports (PDF, CSV, logs) and plugin deletions block symlinks and path escapes. |
 
-## Read-only listen mode
+## Passive Bus-Monitor (`ATMA`)
 
-The Log tab can enable **Listen mode** for a read-only session. It stops live polling and background tester-present signals and blocks non-read-only commands in the transport layer. It does not record raw CAN traffic. An active session is saved before activation; on exit, the log can be exported anonymously or with the original VIN through the normal export dialog.
+The Log tab includes an amber **Bus-Monitor** button that replaces the earlier read-only listen mode. It pauses live polling, watchdog checks, fault reads, and raw commands, checks whether the adapter confirms hardware silent mode (`AT CSM 1`), and captures raw CAN frames using ELM327 `ATMA` with selectable hardware filter presets (`700 / 700` diagnostic default, custom mask/filter, or unfiltered).
+
+- **Honest silent-mode reporting:** Not all ELM327-compatible adapters support `AT CSM 1`; the status strip displays whether silent mode was confirmed or whether the adapter may still send CAN ACKs.
+- **Privacy note:** Raw CAN captures (`.pcap` with `LINKTYPE_CAN_SOCKETCAN` / DLT 227 or `candump -L` `.log`) can contain VIN bytes and cannot be reliably anonymized automatically. Exports are always clearly marked `_UNANON` and saved without VINs in the filename. An active session is saved before monitoring starts.
 
 ## Flatpak sandbox & permissions
 

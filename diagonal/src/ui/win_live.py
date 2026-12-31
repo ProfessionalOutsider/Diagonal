@@ -603,7 +603,7 @@ class LiveDataMixin:
 
         if self.listen_mode:
 
-            self._toast(_t("Live-Polling ist im Listen-Modus gesperrt."))
+            self._toast(_t("Bus-Monitor aktiv: Live-Polling ist pausiert."))
 
             return
 

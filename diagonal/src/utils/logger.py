@@ -399,8 +399,8 @@ class LoggingTransport:
         cmd_clean = str(cmd).strip()
         is_poll = self.polling_context
         if self.listen_mode and not is_read_only_transport_command(cmd_clean):
-            self._logger.log("WARN", _t("Listen-Modus: Nicht lesender Befehl blockiert."), is_polling=is_poll)
-            raise PermissionError(_t("Listen-Modus: Nur lesende Diagnosebefehle sind erlaubt."))
+            self._logger.log("WARN", _t("Bus-Monitor aktiv: Nicht lesender Befehl blockiert."), is_polling=is_poll)
+            raise PermissionError(_t("Bus-Monitor aktiv: Nur lesende Diagnosebefehle sind erlaubt."))
         self._logger.log("TX", cmd_clean, is_polling=is_poll)
         t0 = time.monotonic()
         try:

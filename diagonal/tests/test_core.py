@@ -773,7 +773,8 @@ class TrustModelAndVehicleMatchingTests(unittest.TestCase):
         self.assertLess(elapsed, 1.0)
 
     def test_dark_mode_css_contrast_and_full_gpl_license(self):
-        lic_txt = open(os.path.join(ROOT_DIR, "LICENSE"), "r", encoding="utf-8").read()
+        with open(os.path.join(ROOT_DIR, "LICENSE"), "r", encoding="utf-8") as fh:
+            lic_txt = fh.read()
         self.assertGreaterEqual(len(lic_txt.splitlines()), 500)
         self.assertIn("GNU GENERAL PUBLIC LICENSE", lic_txt)
         self.assertIn("Version 3", lic_txt)
@@ -784,7 +785,8 @@ class TrustModelAndVehicleMatchingTests(unittest.TestCase):
         for bad_css in ("12px", "12.5px", "#1a4a9a", "#1b5e2a", "#7a4a00", "#962218", "#8a5300"):
             self.assertNotIn(bad_css, win_txt)
 
-        yml_txt = open(os.path.join(ROOT_DIR, "io.github.ProfessionalOutsider.Diagonal.yml"), "r", encoding="utf-8").read()
+        with open(os.path.join(ROOT_DIR, "io.github.ProfessionalOutsider.Diagonal.yml"), "r", encoding="utf-8") as fh:
+            yml_txt = fh.read()
         self.assertNotIn("Erforderlich für AF_BLUETOOTH", yml_txt)
 
     def test_repo_wide_no_real_vins_or_personal_traces(self):
@@ -1629,9 +1631,11 @@ class FreezeHygieneAndSignatureTests(unittest.TestCase):
         self.assertIn("Gespeichert", res["dtcs"][0]["status"])
 
     def test_bluetooth_gio_scan_and_no_dbus_dependency(self):
-        yml_txt = open(os.path.join(ROOT_DIR, "io.github.ProfessionalOutsider.Diagonal.yml"), "r", encoding="utf-8").read()
+        with open(os.path.join(ROOT_DIR, "io.github.ProfessionalOutsider.Diagonal.yml"), "r", encoding="utf-8") as fh:
+            yml_txt = fh.read()
         self.assertNotIn("dbus-python", yml_txt)
-        bt_txt = open(os.path.join(SRC_DIR, "transport", "bluetooth_rfcomm.py"), "r", encoding="utf-8").read()
+        with open(os.path.join(SRC_DIR, "transport", "bluetooth_rfcomm.py"), "r", encoding="utf-8") as fh:
+            bt_txt = fh.read()
         self.assertNotIn("import dbus", bt_txt)
 
         bt = BluetoothRFCOMM()
@@ -1995,7 +1999,8 @@ class FreezeHygieneAndSignatureTests(unittest.TestCase):
 
     def test_flatpak_manifest_assets_and_build_script(self):
         yml_path = os.path.join(ROOT_DIR, "io.github.ProfessionalOutsider.Diagonal.yml")
-        yml_txt = open(yml_path, "r", encoding="utf-8").read()
+        with open(yml_path, "r", encoding="utf-8") as fh:
+            yml_txt = fh.read()
         for req_file in (
             "io.github.ProfessionalOutsider.Diagonal.desktop",
             "io.github.ProfessionalOutsider.Diagonal.metainfo.xml",
@@ -2005,15 +2010,18 @@ class FreezeHygieneAndSignatureTests(unittest.TestCase):
             abs_p = os.path.join(ROOT_DIR, req_file)
             self.assertTrue(os.path.isfile(abs_p), f"Flatpak-Asset fehlt: {req_file}")
 
-        png_hdr = open(os.path.join(ROOT_DIR, "icons", "io.github.ProfessionalOutsider.Diagonal.png"), "rb").read(8)
+        with open(os.path.join(ROOT_DIR, "icons", "io.github.ProfessionalOutsider.Diagonal.png"), "rb") as fh:
+            png_hdr = fh.read(8)
         self.assertEqual(png_hdr, b"\x89PNG\r\n\x1a\n")
         self.assertIn("io.github.ProfessionalOutsider.Diagonal.desktop", yml_txt)
 
-        build_txt = open(os.path.join(ROOT_DIR, "build.sh"), "r", encoding="utf-8").read()
+        with open(os.path.join(ROOT_DIR, "build.sh"), "r", encoding="utf-8") as fh:
+            build_txt = fh.read()
         self.assertNotIn("--repo=build-dir/repo build-dir", build_txt)
         self.assertIn("SCRIPT_DIR=", build_txt)
 
-        readme_txt = open(os.path.join(ROOT_DIR, "README.md"), "r", encoding="utf-8").read()
+        with open(os.path.join(ROOT_DIR, "README.md"), "r", encoding="utf-8") as fh:
+            readme_txt = fh.read()
         self.assertIn("Still in Work", readme_txt)
         self.assertIn("AI", readme_txt)
 

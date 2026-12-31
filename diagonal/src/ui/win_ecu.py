@@ -361,7 +361,7 @@ class EcuMixin:
 
         if self.listen_mode:
 
-            self._toast(_t("Steuergeräte-Abfragen sind im Listen-Modus gesperrt."))
+            self._toast(_t("Bus-Monitor aktiv: Steuergeräte-Abfragen sind pausiert."))
 
             return
 
@@ -555,7 +555,7 @@ class EcuMixin:
 
         if self.listen_mode:
 
-            self._toast(_t("Steuergeräte-Abfragen sind im Listen-Modus gesperrt."))
+            self._toast(_t("Bus-Monitor aktiv: Steuergeräte-Abfragen sind pausiert."))
 
             return
 
@@ -739,7 +739,7 @@ class EcuMixin:
 
         if self.listen_mode:
 
-            self._toast(_t("Listen-Modus: Actuator- und Schreibfunktionen sind gesperrt."))
+            self._toast(_t("Bus-Monitor aktiv: Actuator- und Schreibfunktionen sind gesperrt."))
 
             return
 
@@ -821,7 +821,7 @@ class EcuMixin:
 
         if self.listen_mode:
 
-            self._toast(_t("Listen-Modus: Actuator- und Schreibfunktionen sind gesperrt."))
+            self._toast(_t("Bus-Monitor aktiv: Actuator- und Schreibfunktionen sind gesperrt."))
 
             return
 
