@@ -275,80 +275,47 @@ class ShellMixin:
 
         self._update_link_badge()
     def _sync_safety_mode_ui(self):
-
         listen = getattr(self, "listen_mode", False)
-
         if listen:
-
-            self.safety_mode_lbl.set_text(_t("Listen-Modus (Nur lesend)"))
-
+            self.safety_mode_lbl.set_text(_t("Bus-Monitor (Passiv)"))
             self.safety_mode_lbl.remove_css_class("mode-ext")
-
             self.safety_mode_lbl.add_css_class("mode-ro")
-
-            self.safety_mode_btn.set_label(_t("Listen beenden"))
-
+            self.safety_mode_btn.set_label(_t("Monitor beenden"))
         elif self.read_only_mode:
-
             self.safety_mode_lbl.set_text(_t("Nur lesend"))
-
             self.safety_mode_lbl.remove_css_class("mode-ext")
-
             self.safety_mode_lbl.add_css_class("mode-ro")
-
             self.safety_mode_btn.set_label(_t("Entsperren"))
-
         else:
-
             self.safety_mode_lbl.set_text(_t("Erweitert aktiv"))
-
             self.safety_mode_lbl.remove_css_class("mode-ro")
-
             self.safety_mode_lbl.add_css_class("mode-ext")
-
             self.safety_mode_btn.set_label(_t("Sperren"))
 
-        if hasattr(self, "listen_mode_btn"):
-
-            self.listen_mode_btn.set_label(_t("Listen-Modus beenden") if listen else _t("Listen-Modus"))
-
-            self.listen_mode_btn.remove_css_class("suggested-action")
-
-            self.listen_mode_btn.remove_css_class("destructive-action")
-
-            self.listen_mode_btn.remove_css_class("listen-mode-active")
-
+        if hasattr(self, "bus_monitor_btn"):
+            self.bus_monitor_btn.set_label(_t("Bus-Monitor beenden") if listen else _t("Bus-Monitor"))
+            self.bus_monitor_btn.remove_css_class("suggested-action")
+            self.bus_monitor_btn.remove_css_class("destructive-action")
+            self.bus_monitor_btn.remove_css_class("bus-monitor-active")
             if listen:
-
-                self.listen_mode_btn.add_css_class("listen-mode-active")
-
+                self.bus_monitor_btn.add_css_class("bus-monitor-active")
         if hasattr(self, "raw_cmd_entry"):
-
             self.raw_cmd_entry.set_sensitive(not listen)
-
         if hasattr(self, "raw_send_btn"):
-
             self.raw_send_btn.set_sensitive(self.connected_target is not None and not listen and not self._plugin_running)
-
         if hasattr(self, "live_btn"):
-
             self.live_btn.set_sensitive(self.connected_target is not None and not listen and not self._plugin_running)
-
+        if hasattr(self, "dtc_btn"):
+            self.dtc_btn.set_sensitive(self.connected_target is not None and not listen and not self._plugin_running)
         if hasattr(self, "clear_dtc_btn"):
-
             self.clear_dtc_btn.set_sensitive(self.connected_target is not None and not listen and not self._plugin_running)
-
         if hasattr(self, "ecu_page"):
-
             self.ecu_page.set_listen_mode(listen)
-
             self.ecu_page.set_security_state(
-
                 self.read_only_mode,
-
                 bool(self.app_settings.get("show_experimental_plugins", False)),
-
             )
+
     def _set_read_only_mode(self, enabled: bool, silent: bool = False):
 
         if getattr(self, "listen_mode", False) and not enabled:
@@ -376,7 +343,7 @@ class ShellMixin:
 
         if getattr(self, "listen_mode", False):
 
-            self._on_listen_mode_clicked()
+            self._on_bus_monitor_clicked()
 
             return
 

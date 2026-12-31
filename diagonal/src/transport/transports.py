@@ -224,6 +224,38 @@ class USBSerialTransport(_BaseELMStreamTransport):
             self.close()
             raise TransportDisconnectedError(f"USB-Verbindung verloren ({exc}).") from exc
 
+    def monitor_stream(self, stop_event, on_event, mask: str = "", can_filter: str = "") -> dict:
+        from protocol.bus_monitor import run_elm_monitor_stream
+
+        if self.fd is None or not self.is_connected:
+            raise TransportDisconnectedError("USB-Port geschlossen.")
+
+        def _read_chunk(timeout: float = 0.15) -> bytes:
+            if self.fd is None:
+                raise TransportDisconnectedError("USB-Port geschlossen.")
+            rlist, _, xlist = select.select([self.fd], [], [self.fd], timeout)
+            if xlist:
+                self.close()
+                raise TransportDisconnectedError("USB-Verbindung getrennt.")
+            if not rlist:
+                return b""
+            chunk = os.read(self.fd, 1024)
+            if not chunk:
+                self.close()
+                raise TransportDisconnectedError("USB-Adapter entfernt (EOF).")
+            return chunk
+
+        return run_elm_monitor_stream(
+            send_at=self._send_at,
+            raw_write=self._raw_write,
+            read_chunk=_read_chunk,
+            reset_prompt_buffer=self._prompt_buffer.reset,
+            stop_event=stop_event,
+            on_event=on_event,
+            mask=mask,
+            can_filter=can_filter,
+        )
+
     def check_socket_alive(self) -> bool:
         if self.fd is None or not self.is_connected or self._prompt_buffer.resync_required:
             return False
@@ -350,6 +382,38 @@ class WifiTCPTransport(_BaseELMStreamTransport):
         except OSError as exc:
             self.close()
             raise TransportDisconnectedError(f"WLAN-Verbindung verloren ({exc}).") from exc
+
+    def monitor_stream(self, stop_event, on_event, mask: str = "", can_filter: str = "") -> dict:
+        from protocol.bus_monitor import run_elm_monitor_stream
+
+        if not self.sock or not self.is_connected:
+            raise TransportDisconnectedError("WiFi-Socket geschlossen.")
+
+        def _read_chunk(timeout: float = 0.15) -> bytes:
+            if not self.sock:
+                raise TransportDisconnectedError("WiFi-Socket geschlossen.")
+            rlist, _, xlist = select.select([self.sock], [], [self.sock], timeout)
+            if xlist:
+                self.close()
+                raise TransportDisconnectedError("WLAN-Verbindung verloren.")
+            if not rlist:
+                return b""
+            chunk = self.sock.recv(1024)
+            if not chunk:
+                self.close()
+                raise TransportDisconnectedError("WLAN-Dongle hat Verbindung getrennt (EOF).")
+            return chunk
+
+        return run_elm_monitor_stream(
+            send_at=self._send_at,
+            raw_write=self._raw_write,
+            read_chunk=_read_chunk,
+            reset_prompt_buffer=self._prompt_buffer.reset,
+            stop_event=stop_event,
+            on_event=on_event,
+            mask=mask,
+            can_filter=can_filter,
+        )
 
     def check_socket_alive(self) -> bool:
         if not self.sock or not self.is_connected or self._prompt_buffer.resync_required:

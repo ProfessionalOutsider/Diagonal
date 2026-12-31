@@ -197,33 +197,159 @@ def show_log_anonymize_dialog(parent, default_anonymize: bool, on_choice):
     dlg.present(parent)
 
 
-def show_listen_mode_dialog(parent, on_confirm):
-    dlg = Adw.AlertDialog(
-        heading=_t("Listen-Modus aktivieren?"),
-        body=_t("Im Listen-Modus werden Live-Polling und nicht lesende Kommunikationen gestoppt. Die bisherige Sitzung wird gespeichert. Möchtest du fortfahren?"),
+def show_bus_monitor_start_dialog(parent, on_start):
+    """Start-Dialog für den passiven ATMA-Bus-Monitor mit Filterwahl und ehrlichem Datenschutz-Hinweis."""
+    from protocol.bus_monitor import FILTER_PRESETS, validate_can_filter
+
+    dlg = Adw.Dialog(title=_t("Bus-Monitor starten (passiv)"), content_width=520)
+    toolbar = Adw.ToolbarView()
+    hb = Adw.HeaderBar()
+    hb.set_show_end_title_buttons(True)
+    toolbar.add_top_bar(hb)
+
+    outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+    outer.set_margin_top(16)
+    outer.set_margin_bottom(18)
+    outer.set_margin_start(20)
+    outer.set_margin_end(20)
+
+    warn = Gtk.Label(
+        label=_t(
+            "Datenschutz-Hinweis: Rohe CAN-Bus-Mitschnitte (.pcap / .log) können FIN-Bytes "
+            "enthalten und lassen sich nicht zuverlässig automatisch anonymisieren. "
+            "Bitte nur lokal speichern und nicht ungeprüft teilen.\n\n"
+            "Während der Monitor läuft, werden Live-Polling, Watchdog, Fehler-Abfragen "
+            "und Rohbefehle pausiert. Nicht alle ELM327-Adapter bestätigen einen echten "
+            "Hardware-Silent-Mode (AT CSM 1) — der tatsächliche Status wird nach dem Start angezeigt."
+        ),
+        xalign=0,
+        wrap=True,
+        css_classes=["caption"],
     )
-    dlg.add_response("cancel", _t("Abbrechen"))
-    dlg.add_response("activate", _t("Sitzung speichern & aktivieren"))
-    dlg.set_response_appearance("activate", Adw.ResponseAppearance.SUGGESTED)
-    dlg.set_default_response("cancel")
-    dlg.set_close_response("cancel")
-    dlg.connect("response", lambda _d, response: on_confirm() if response == "activate" and on_confirm else None)
+    warn_box = Gtk.Box(css_classes=["monitor-strip"])
+    warn_box.append(warn)
+    outer.append(warn_box)
+
+    grp = Adw.PreferencesGroup(title=_t("Hardware-Filter"))
+    preset_labels = Gtk.StringList.new([_t(lbl) for _key, lbl, _m, _f in FILTER_PRESETS])
+    preset_row = Adw.ComboRow(title=_t("Filter-Profil"), model=preset_labels)
+    preset_row.set_selected(0)
+    grp.add(preset_row)
+
+    mask_row = Adw.EntryRow(title=_t("Maske (3 oder 8 Hex-Zeichen, z. B. 700)"))
+    filter_row = Adw.EntryRow(title=_t("Filter (3 oder 8 Hex-Zeichen, z. B. 700)"))
+    mask_row.set_text("700")
+    filter_row.set_text("700")
+    mask_row.set_visible(False)
+    filter_row.set_visible(False)
+    grp.add(mask_row)
+    grp.add(filter_row)
+    outer.append(grp)
+
+    status_lbl = Gtk.Label(
+        label=_t("Standard: nur Diagnose-IDs 0x700–0x7FF (reduziert BUFFER FULL)."),
+        xalign=0,
+        wrap=True,
+        css_classes=["caption", "dim-label"],
+    )
+    outer.append(status_lbl)
+
+    btn_bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8, halign=Gtk.Align.END)
+    cancel_btn = Gtk.Button(label=_t("Abbrechen"), css_classes=["pill"])
+    start_btn = Gtk.Button(
+        label=_t("Sitzung speichern & Monitor starten"),
+        css_classes=["pill", "bus-monitor-button", "bus-monitor-active"],
+    )
+    btn_bar.append(cancel_btn)
+    btn_bar.append(start_btn)
+    outer.append(btn_bar)
+
+    def _current_filter() -> tuple[bool, str, str, str, str]:
+        idx = preset_row.get_selected()
+        if idx < 0 or idx >= len(FILTER_PRESETS):
+            idx = 0
+        key, _lbl, p_mask, p_filter = FILTER_PRESETS[idx]
+        if key == "custom":
+            ok, cm, cf, err = validate_can_filter(mask_row.get_text(), filter_row.get_text())
+            if ok and not cm and not cf:
+                return False, "", "", key, _t("Bitte Maske und Filter für benutzerdefinierten Modus angeben.")
+            return ok, cm, cf, key, _t(err) if err else ""
+        return True, p_mask, p_filter, key, ""
+
+    def _sync_filter_ui(*_args):
+        ok, cm, cf, key, err = _current_filter()
+        is_custom = key == "custom"
+        mask_row.set_visible(is_custom)
+        filter_row.set_visible(is_custom)
+        status_lbl.remove_css_class("error")
+        if not ok:
+            status_lbl.set_text(err)
+            status_lbl.add_css_class("error")
+            start_btn.set_sensitive(False)
+        elif key == "all":
+            status_lbl.set_text(_t("Ungefiltert: Bei 500 kbit/s HS-CAN kann es mit ELM327 schnell zu BUFFER FULL kommen."))
+            start_btn.set_sensitive(True)
+        elif key == "diag_7xx":
+            status_lbl.set_text(_t("Standard: nur Diagnose-IDs 0x700–0x7FF (reduziert BUFFER FULL)."))
+            start_btn.set_sensitive(True)
+        else:
+            status_lbl.set_text(_t("Aktiver Hardware-Filter: Maske {0} / Filter {1}", cm, cf))
+            start_btn.set_sensitive(True)
+
+    def _do_start(_btn):
+        ok, cm, cf, key, _err = _current_filter()
+        if not ok:
+            return
+        dlg.close()
+        if on_start:
+            on_start(cm, cf, key)
+
+    preset_row.connect("notify::selected", _sync_filter_ui)
+    mask_row.connect("changed", _sync_filter_ui)
+    filter_row.connect("changed", _sync_filter_ui)
+    cancel_btn.connect("clicked", lambda _b: dlg.close())
+    start_btn.connect("clicked", _do_start)
+
+    _sync_filter_ui()
+    toolbar.set_content(outer)
+    dlg.set_child(toolbar)
     dlg.present(parent)
 
 
-def show_listen_mode_stop_dialog(parent, on_choice):
-    dlg = Adw.AlertDialog(
-        heading=_t("Listen-Modus beenden?"),
-        body=_t("Wähle den Log-Export: anonymisiert oder mit echter FIN (Original, nur lokal). Du kannst auch ohne Export fortfahren oder abbrechen."),
+def show_bus_monitor_stop_dialog(parent, stats: dict, on_choice):
+    """Stopp-Dialog für den Bus-Monitor: bewusst ohne falsche Anonymisierungs-Option."""
+    frames = int(stats.get("frames") or 0)
+    buf_full = int(stats.get("buffer_full") or 0)
+    dur_s = max(0.0, float(stats.get("duration_s") or 0.0))
+    csm = stats.get("csm_confirmed")
+    csm_txt = (
+        _t("AT CSM 1 bestätigt")
+        if csm is True
+        else (_t("AT CSM 1 nicht bestätigt (evtl. CAN-ACK)") if csm is False else _t("unbekannt"))
     )
-    dlg.add_response("cancel", _t("Abbrechen"))
-    dlg.add_response("skip", _t("Ohne Export"))
-    dlg.add_response("original", _t("Mit echter FIN"))
-    dlg.add_response("anonymize", _t("Anonymisiert"))
-    dlg.set_response_appearance("anonymize", Adw.ResponseAppearance.SUGGESTED)
-    dlg.set_default_response("anonymize")
+    body = _t(
+        "Frames: {0} • BUFFER FULL: {1} • Dauer: {2} s\nSilent-Mode: {3}\n\n"
+        "Rohe CAN-Mitschnitte werden NICHT anonymisiert (nur lokal speichern, nicht ungeprüft teilen).",
+        frames,
+        buf_full,
+        f"{dur_s:.1f}",
+        csm_txt,
+    )
+    dlg = Adw.AlertDialog(
+        heading=_t("Bus-Monitor beenden?"),
+        body=body,
+    )
+    dlg.add_response("cancel", _t("Weiter aufzeichnen"))
+    dlg.add_response("skip", _t("Ohne Export beenden"))
+    dlg.add_response("candump", _t("Als .log (Original)"))
+    dlg.add_response("pcap", _t("Als .pcap (Original)"))
+    dlg.set_response_appearance("pcap", Adw.ResponseAppearance.SUGGESTED)
+    dlg.set_default_response("pcap")
     dlg.set_close_response("cancel")
-    dlg.connect("response", lambda _d, response: on_choice(response) if response in ("anonymize", "original", "skip") and on_choice else None)
+    dlg.connect(
+        "response",
+        lambda _d, response: on_choice(response) if response in ("pcap", "candump", "skip") and on_choice else None,
+    )
     dlg.present(parent)
 
 

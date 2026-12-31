@@ -184,6 +184,9 @@ class FaultsMixin:
         self.view_stack.add_titled_with_icon(box, "diagnostics", _t("Fehler"), "dialog-warning-symbolic")
     def on_read_dtcs(self, _btn):
 
+        if self.listen_mode:
+            self._toast(_t("Bus-Monitor aktiv: Abfragen sind während des Mitschnitts pausiert."))
+            return
         if not self.obd or self._plugin_running:
 
             return
@@ -318,7 +321,7 @@ class FaultsMixin:
             self._toast(_t('Fehlerbericht automatisch gespeichert: {0}', ', '.join(saved_names)))
     def _render_dtcs(self, grouped, freeze_frame, error):
 
-        self.dtc_btn.set_sensitive(self.connected_target is not None and not self._plugin_running)
+        self.dtc_btn.set_sensitive(self.connected_target is not None and not self._plugin_running and not self.listen_mode)
 
         self.clear_dtc_btn.set_sensitive(self.connected_target is not None and not self._plugin_running and not self.listen_mode)
 

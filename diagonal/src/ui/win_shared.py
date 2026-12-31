@@ -81,16 +81,22 @@ APP_CSS = """
     background-color: alpha(@warning_color, 0.18);
     color: @warning_color;
 }
-.listen-mode-button {
+.bus-monitor-button {
     border: 1px solid alpha(@warning_color, 0.35);
     background-color: alpha(@warning_color, 0.10);
     color: @warning_color;
 }
-.listen-mode-button:hover {
+.bus-monitor-button:hover {
     background-color: alpha(@warning_color, 0.18);
 }
-.listen-mode-button.listen-mode-active {
-    background-color: alpha(@warning_color, 0.22);
+.bus-monitor-button.bus-monitor-active {
+    background-color: alpha(@warning_color, 0.24);
+}
+.monitor-strip {
+    background-color: alpha(@warning_color, 0.08);
+    border: 1px solid alpha(@warning_color, 0.26);
+    border-radius: 10px;
+    padding: 5px 14px;
 }
 .ecu-sidebar {
     background-color: alpha(@window_fg_color, 0.03);

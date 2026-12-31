@@ -185,6 +185,44 @@ class BluetoothRFCOMM:
     def send_uds(self, payload_hex):
         return self._send_at(payload_hex)
 
+    
+    def monitor_stream(self, stop_event, on_event, mask: str = "", can_filter: str = "") -> dict:
+        from protocol.bus_monitor import run_elm_monitor_stream
+
+        if not self.sock or not self.is_connected:
+            raise TransportDisconnectedError("Nicht mit Bluetooth-Adapter verbunden.")
+
+        def _raw_write(data: bytes):
+            if not self.sock:
+                raise TransportDisconnectedError("Bluetooth-Socket geschlossen.")
+            self.sock.sendall(data)
+
+        def _read_chunk(timeout: float = 0.15) -> bytes:
+            if not self.sock:
+                raise TransportDisconnectedError("Bluetooth-Socket geschlossen.")
+            rlist, _, xlist = select.select([self.sock], [], [self.sock], timeout)
+            if xlist:
+                self.close()
+                raise TransportDisconnectedError("Bluetooth-Verbindung verloren.")
+            if not rlist:
+                return b""
+            chunk = self.sock.recv(1024)
+            if not chunk:
+                self.close()
+                raise TransportDisconnectedError("Verbindung vom Dongle getrennt (RFCOMM EOF).")
+            return chunk
+
+        return run_elm_monitor_stream(
+            send_at=self._send_at,
+            raw_write=_raw_write,
+            read_chunk=_read_chunk,
+            reset_prompt_buffer=self._prompt_buffer.reset,
+            stop_event=stop_event,
+            on_event=on_event,
+            mask=mask,
+            can_filter=can_filter,
+        )
+
     def check_socket_alive(self) -> bool:
         if not self.sock or not self.is_connected or self._prompt_buffer.resync_required:
             return False

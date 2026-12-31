@@ -417,3 +417,11 @@ class LoggingTransport:
         except Exception as e:
             self._logger.log("ERR", _t("Fehler bei '{0}': {1}", cmd_clean, e), is_polling=is_poll)
             raise
+
+    def monitor_stream(self, stop_event, on_event, mask: str = "", can_filter: str = "") -> dict:
+        if not hasattr(self._inner, "monitor_stream"):
+            raise RuntimeError(_t("Dieser Transport unterstützt keinen passiven Bus-Monitor."))
+        with self.lock:
+            stats = self._inner.monitor_stream(stop_event, on_event, mask=mask, can_filter=can_filter)
+            self.last_io_ts = time.monotonic()
+            return stats

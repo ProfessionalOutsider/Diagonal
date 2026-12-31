@@ -778,6 +778,10 @@ class ConnectionMixin:
             GLib.idle_add(self._on_connect_failed, "fail", _t("Verbindung fehlgeschlagen"), str(e))
     def _on_connected_ui(self, target, dev_name, level, title, detail):
 
+        if hasattr(self, "_stop_monitor_worker"):
+            self._stop_monitor_worker()
+        if hasattr(self, "monitor_strip"):
+            self.monitor_strip.set_visible(False)
         self.listen_mode = False
 
         self.bt.set_listen_mode(False)
@@ -983,6 +987,10 @@ class ConnectionMixin:
         return False
     def disconnect_adapter(self, force=False):
 
+        if hasattr(self, "_stop_monitor_worker"):
+            self._stop_monitor_worker()
+        if hasattr(self, "monitor_strip"):
+            self.monitor_strip.set_visible(False)
         self.listen_mode = False
 
         self.bt.set_listen_mode(False)

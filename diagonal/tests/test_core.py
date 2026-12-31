@@ -226,24 +226,145 @@ class SecurityClassifierAndGuardTests(unittest.TestCase):
         with open(os.path.join(SRC_DIR, "ui", "win_faults.py"), "r", encoding="utf-8") as fh:
             faults_ui = fh.read()
 
-        self.assertIn('dlg.add_response("anonymize", _t("Anonymisiert"))', dialogs)
-        self.assertIn('dlg.add_response("original", _t("Mit echter FIN"))', dialogs)
-        self.assertIn('dlg.add_response("skip", _t("Ohne Export"))', dialogs)
-        self.assertIn("show_listen_mode_stop_dialog", log_ui)
-        self.assertIn('forced_anonymize=choice == "anonymize"', log_ui)
-        self.assertIn("on_saved=self._exit_listen_mode", log_ui)
-        self.assertIn("listen-mode-button", log_ui)
+        self.assertIn("show_bus_monitor_start_dialog", dialogs)
+        self.assertIn("show_bus_monitor_stop_dialog", dialogs)
+        self.assertIn('dlg.add_response("pcap", _t("Als .pcap (Original)"))', dialogs)
+        self.assertIn('dlg.add_response("candump", _t("Als .log (Original)"))', dialogs)
+        self.assertIn('dlg.add_response("skip", _t("Ohne Export beenden"))', dialogs)
+        stop_block = dialogs.split("def show_bus_monitor_stop_dialog", 1)[1].split("def show_safety_unlock_dialog", 1)[0]
+        self.assertNotIn('add_response("anonymize"', stop_block)
+        self.assertIn("bus-monitor-button", log_ui)
         self.assertIn("self.bt.set_listen_mode(True)", log_ui)
         self.assertIn("self.bt.set_listen_mode(False)", log_ui)
         self.assertIn("self.ecu_page.set_listen_mode(listen)", shell_ui)
+        self.assertIn('self.dtc_btn.set_sensitive(self.connected_target is not None and not listen and not self._plugin_running)', shell_ui)
         self.assertIn('self.clear_dtc_btn.set_sensitive(self.connected_target is not None and not listen and not self._plugin_running)', shell_ui)
         self.assertIn("and not self.listen_mode", faults_ui)
-        self.assertIn("listen-mode-active", shell_ui)
+        self.assertIn("bus-monitor-active", shell_ui)
         self.assertIn("close_after_finish=True", shell_ui)
         self.assertIn('close_after_finish and action_name == "end_only"', shell_ui)
         self.assertIn("half_screen_window_size(geom.width, geom.height)", window_ui)
-        self.assertIn(".listen-mode-button", shared_ui)
+        self.assertIn(".bus-monitor-button", shared_ui)
         self.assertIn("@warning_color", shared_ui)
+
+    def test_bus_monitor_parser_exporters_and_stream_lifecycle(self):
+        import struct
+        import threading
+        from protocol.bus_monitor import (
+            CAN_EFF_FLAG,
+            CANFrame,
+            LINKTYPE_CAN_SOCKETCAN,
+            PCAP_MAGIC_LE,
+            build_monitor_export_filename,
+            encode_pcap_socketcan,
+            format_candump_log,
+            frame_matches_filter,
+            parse_elm_can_line,
+            run_elm_monitor_stream,
+            validate_can_filter,
+        )
+        from protocol.dummy import DummyTransport
+
+        self.assertEqual(validate_can_filter("700", "700"), (True, "700", "700", ""))
+        self.assertEqual(validate_can_filter("", ""), (True, "", "", ""))
+        self.assertEqual(validate_can_filter("18DA0000", "18DAF110")[:3], (True, "18DA0000", "18DAF110"))
+        self.assertFalse(validate_can_filter("700", "")[0])
+        self.assertFalse(validate_can_filter("700", "18DAF110")[0])
+        self.assertFalse(validate_can_filter("70G", "700")[0])
+        self.assertFalse(validate_can_filter("700\rATZ", "700")[0])
+        self.assertTrue(frame_matches_filter(0x7E8, False, "700", "700"))
+        self.assertFalse(frame_matches_filter(0x252, False, "700", "700"))
+
+        k1, f1 = parse_elm_can_line("252 06 AE 13 00 00 0E 02 00", ts=1735600000.25)
+        self.assertEqual(k1, "frame")
+        self.assertEqual((f1.can_id, f1.is_extended, f1.data.hex().upper()), (0x252, False, "06AE1300000E0200"))
+
+        k2, f2 = parse_elm_can_line("18DAF110 03 7F 22 31", ts=1735600001.5)
+        self.assertEqual(k2, "frame")
+        self.assertEqual((f2.can_id, f2.is_extended, f2.data.hex().upper()), (0x18DAF110, True, "037F2231"))
+
+        k3, f3 = parse_elm_can_line("7E804410C0D20", ts=1735600002.0)
+        self.assertEqual(k3, "frame")
+        self.assertEqual((f3.can_id, f3.data.hex().upper()), (0x7E8, "04410C0D20"))
+
+        self.assertEqual(parse_elm_can_line("BUFFER FULL"), ("status", "BUFFER FULL"))
+        self.assertEqual(parse_elm_can_line("7E8 04 41 0C <DATA ERROR"), ("status", "DATA ERROR"))
+        self.assertEqual(parse_elm_can_line(">"), ("ignore", None))
+
+        log_txt = format_candump_log([f1, f2])
+        self.assertIn("(1735600000.250000) can0 252#06AE1300000E0200", log_txt)
+        self.assertIn("(1735600001.500000) can0 18DAF110#037F2231", log_txt)
+
+        pcap = encode_pcap_socketcan([f1, f2])
+        magic, vmaj, vmin, _tz, _sig, _snap, linktype = struct.unpack("<IHHiIII", pcap[:24])
+        self.assertEqual((magic, vmaj, vmin, linktype), (PCAP_MAGIC_LE, 2, 4, LINKTYPE_CAN_SOCKETCAN))
+        _s1, _u1, incl1, orig1 = struct.unpack("<IIII", pcap[24:40])
+        self.assertEqual((incl1, orig1), (16, 16))
+        cid1, dlc1, dat1 = struct.unpack(">IB3x8s", pcap[40:56])
+        self.assertEqual((cid1, dlc1, dat1), (0x252, 8, bytes.fromhex("06AE1300000E0200")))
+        cid2, dlc2, dat2 = struct.unpack(">IB3x8s", pcap[72:88])
+        self.assertEqual((cid2, dlc2, dat2[:4]), (0x18DAF110 | CAN_EFF_FLAG, 4, bytes.fromhex("037F2231")))
+
+        self.assertTrue(build_monitor_export_filename("pcap").endswith("_UNANON.pcap"))
+        self.assertTrue(build_monitor_export_filename("log").endswith("_UNANON.log"))
+        self.assertFalse(build_monitor_export_filename("pcap").startswith("W0L"))
+
+        sent_at: list[str] = []
+        raw_writes: list[bytes] = []
+        stop_ev = threading.Event()
+        events: list[tuple[str, object]] = []
+        chunks = [
+            b"7E8 04 41 0C 0D 20\rBUFFER FULL\r>",
+            b"252 06 AE 13 00 00 0E 02 00\r",
+            b">",
+        ]
+
+        def _fake_send_at(cmd: str) -> str:
+            sent_at.append(cmd)
+            return "?" if cmd == "AT CSM 1" else "OK"
+
+        def _fake_read_chunk(_timeout: float) -> bytes:
+            if not chunks:
+                stop_ev.set()
+                return b""
+            out = chunks.pop(0)
+            if not chunks:
+                stop_ev.set()
+            return out
+
+        stats = run_elm_monitor_stream(
+            send_at=_fake_send_at,
+            raw_write=raw_writes.append,
+            read_chunk=_fake_read_chunk,
+            reset_prompt_buffer=lambda: None,
+            stop_event=stop_ev,
+            on_event=lambda k, p: events.append((k, p)),
+            mask="700",
+            can_filter="700",
+        )
+        self.assertFalse(stats["csm_confirmed"])
+        self.assertGreaterEqual(stats["frames"], 1)
+        self.assertEqual(stats["buffer_full"], 1)
+        self.assertEqual(
+            sent_at[:7],
+            ["AT CSM 1", "AT H1", "AT S1", "AT AL", "AT CAF0", "AT CM 700", "AT CF 700"],
+        )
+        self.assertEqual(sent_at[-4:], ["AT AR", "AT H0", "AT S0", "AT CAF1"])
+        self.assertEqual(raw_writes[0], b"ATMA\r")
+        self.assertEqual(raw_writes[-1], b"\r")
+
+        d_stop = threading.Event()
+        d_frames: list[CANFrame] = []
+
+        def _on_demo(kind: str, payload):
+            if kind == "frame":
+                d_frames.append(payload)
+                if len(d_frames) >= 2:
+                    d_stop.set()
+
+        DummyTransport().monitor_stream(d_stop, _on_demo, mask="700", can_filter="700")
+        self.assertTrue(d_frames)
+        self.assertTrue(all((f.can_id & 0x700) == 0x700 for f in d_frames))
 
     def test_listen_mode_export_modes_keep_original_and_anonymous_distinct(self):
         dummy_vin = "W0L00000000000001"
