@@ -1749,7 +1749,7 @@ class FreezeHygieneAndSignatureTests(unittest.TestCase):
 
     def test_release_readiness_csv_crosshair_and_clean_ui(self):
         from protocol.plugin_loader import APP_VERSION
-        self.assertEqual(APP_VERSION, "1.3.0")
+        self.assertEqual(APP_VERSION, "1.3.1")
         self.assertFalse(os.path.exists(os.path.join(ROOT_DIR, "plugins_pack")))
         self.assertTrue(os.path.isfile(os.path.join(ROOT_DIR, ".github", "workflows", "ci.yml")))
         self.assertTrue(os.path.isfile(os.path.join(ROOT_DIR, ".github", "workflows", "docs.yml")))

@@ -23,6 +23,11 @@
   <url type="bugtracker">https://github.com/ProfessionalOutsider/Diagonal/issues</url>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="1.3.1" date="2026-12-30">
+      <description>
+        <p>Updates safety documentation and remaining UI/transport guard messages for the passive ATMA Bus-Monitor, cleans up unused translations, and silences test file-handle warnings.</p>
+      </description>
+    </release>
     <release version="1.3.0" date="2026-12-30">
       <description>
         <p>Replaces listen mode with a passive ATMA Bus-Monitor featuring hardware filter presets, honest AT CSM 1 silent-mode reporting, and Wireshark .pcap (DLT 227) or candump .log export.</p>
